@@ -1,42 +1,57 @@
 # Spellcask
 
+[![tests](https://github.com/Plutoski/spellcask/actions/workflows/test.yml/badge.svg)](https://github.com/Plutoski/spellcask/actions/workflows/test.yml)
+
 **A daily seven-letter word puzzle that lives entirely in a Gno.land realm.** Every guess is a transaction, every score is chain state, and the page you play on is drawn by the realm itself. There is no backend.
 
 | | |
 |---|---|
-| ▶ **Play it live** (Onyx testnet) | https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v3 |
-| 🎬 Demo video | _link added at submission_ |
+| ▶ **Play it live** (Onyx testnet) | https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4 |
+| Demo video | _link added at submission_ |
 | Network | Gno.land Onyx testnet (`onyx-1`), Gno v1.8.0-rc.1 |
 | Status | Live on testnet. Not on mainnet yet. No money at stake. |
-| Tests | 37 passing (`gno test ./...`), `gno lint` clean |
+| Tests | `gno test ./...` and `gno lint` run in CI on every push |
 
 Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail).
 
+<img src="assets/spellcask-v4.png" alt="Spellcask main page: a hive of seven letters with the copper center letter, the day's counts, How to play and the Play link" width="320">
+
+_The main page as the realm renders it (local preview at phone width)._
+
 ## Why
 
-Most games on a public chain have a problem: everything on chain is readable, so any hidden answer leaks. A guessing game like Wordle cannot keep its secret.
+Everything on a public chain is readable, so a game with a hidden answer leaks it. A guessing game like Wordle cannot keep its secret on chain.
 
 Spellcask is built so it has nothing to hide. Each day shows seven letters, one in the center. You find English words of four or more letters that use the center letter and only those seven letters. The word list and the rules are public code. The challenge is finding the words, not guessing a secret. That makes it a game a public chain can host honestly.
 
-## Try it in one minute
+## Check it in 30 seconds, no wallet needed
+
+1. Open the [live game](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4): the hive, counts and board are drawn by the realm's `Render`.
+2. Open [yesterday's page](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:day/1) (or any `:day/<n>` before today): the letters, the board, the first finders and the full answer list.
+3. Open the [rules package source](https://onyx.testnets.gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1$source&file=check.gno): `rules` is the ordered table that judges every word.
+4. From a terminal: `gnokey query vm/qrender --data "gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:" -remote https://rpc.onyx.testnets.gno.land:443`
+
+## Play in one minute
 
 1. Install the [Adena](https://adena.app) extension in Chrome and switch it to the Onyx testnet.
 2. Get free test GNOT at [faucet.gno.land](https://faucet.gno.land).
-3. Open the [live game](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v3) and click **Play today's puzzle**.
-4. Type one or more words in the **words** box, separated by spaces, and press **Execute**. Adena opens with your words filled in. Approve.
-5. Reload the page. You are on the board, with your rank. Click your name for your words, streak and a share line.
+3. Open the live game and click **Play today's puzzle**.
+4. Type up to 64 words in the **words** box, separated by spaces, commas or new lines, and press **Execute**. Adena opens with your words filled in. Approve.
+5. Reload the page. You are on the board with your rank. Click your name for your progress, streak and a share line.
 
-Words that do not count are refused **before you sign**, with a reason, so you never pay for a move that scores nothing:
+How words are judged (today's letters are on the live page; the examples use puzzle #1: center **G**, outer E I L N U Y):
 
 | You type | Result |
 |---|---|
-| `glue gene genuinely` (puzzle #1: center G, outer EILNUY) | +18 points. "genuinely" uses all seven letters, a pangram, worth 9 + 7 bonus. |
-| `banana` | Refused: uses a letter that is not in the hive. |
-| `glue` again | Refused: already found. |
-| `gel` | Refused: too short (4 letters minimum). |
-| `lily` | Refused: missing the center letter. |
+| `glue gene genuinely` | +18. "genuinely" uses all seven letters, a pangram: 9 points + 7 bonus. |
+| `banana` | Not scored: uses a letter that is not in the hive. |
+| `glue` again | Not scored: already found. |
+| `gel` | Not scored: too short (4 letters minimum). |
+| `lily` | Not scored: missing the center letter. |
 
-Playing needs Chrome with Adena on a computer. Adena is a browser extension and has no iPhone app, so phones can view the puzzle, the board and player pages but cannot sign moves.
+If **no** word in a move scores, the move fails in Adena's simulation and is refused before you sign, so it costs nothing. If some words score and others do not, the move goes through and the reply lists the words that did not count.
+
+Playing is tested with the Adena Chrome extension on a computer. Adena's mobile app is still in development, so phones can view every page but not sign moves yet.
 
 ## What was built
 
@@ -45,78 +60,94 @@ Three packages, each with one job.
 | Package | Job | State |
 |---|---|---|
 | [`p/.../wordlist/v1`](gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/wordlist/v1) | 10,530 accepted words in one sorted constant. `Has(word)` is a binary search over byte offsets. Any Gno game can import it. | none |
-| [`p/.../hive/v1`](gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1) | The rules as pure functions: the 365-day puzzle schedule, `Check` (an ordered rule table that returns the first rule a word breaks), scoring, and the rank table. | none |
-| [`r/.../spellcask/v3`](gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v3) | The game: `Play(words)`, per-day boards, per-player streaks, the leaderboard, and `Render`, which draws the SVG hive and every page. | avl trees |
+| [`p/.../hive/v1`](gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1) | The rules as pure functions: the 365-day puzzle schedule, `Check` (an ordered rule table that returns the first rule a word breaks), scoring and the rank table. | none |
+| [`r/.../spellcask/v4`](gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4) | The game: `Play(words)`, today's top 10, streaks, first finders, and `Render`, which draws the SVG hive and every page. | avl trees |
 
-The day comes from block time. Day 0 is the deploy day. Only today's board is ever written, so past days are frozen by construction.
+```text
+Adena ──signs──▶ spellcask/v4.Play ──checks──▶ hive/v1.Check ──looks up──▶ wordlist/v1.Has
+                        │
+                        └── Render ──▶ gnoweb page (hive SVG, board, day pages, player pages)
+```
 
-There is **no admin key and no owner function**. Nobody, including the author, can change a puzzle, a score or a word after deploy.
+Design points a reviewer can check in the code:
 
-Each day's letters come from a schedule generated offline by [`tools/gen.py`](tools/gen.py) with a fixed seed. Every puzzle in it has 20 to 50 answers and at least one pangram. The schedule stores each puzzle's maximum score, word count and pangram count, and a test rescans the word list for 7 of the 365 puzzles to prove those numbers match.
+- **No admin key, no owner function.** Nobody, including the author, can change a puzzle, a score or a word after deploy.
+- **Only players count.** `Play` accepts calls signed by a user (a direct call or a `MsgRun` script); a call coming from another realm is refused, so a proxy contract cannot pool players into one board row.
+- **Validate, then write.** A move that scores nothing writes no state. Moves are capped at 2,048 bytes and 64 words before any splitting work, so an oversized move fails cheaply.
+- **No spoilers.** Today's words never appear on any page. Player pages show "N of M words found" and points to the next rank; a day's answers appear only once the day is over.
+- **Bounded pages.** Render work does not grow with the number of players: the board keeps a top 10 and the day page keeps counters.
+- **Time from the chain.** The day comes from block time. Day 0 is the deploy day. Past days are frozen because only today's state is ever written.
+
+Each day's letters come from a schedule generated offline by [`tools/gen.py`](tools/gen.py) with a fixed seed; rerunning it reproduces both data files exactly. Every puzzle has 20 to 50 answers and at least one pangram. Tests rescan the word list to prove the stored totals and the day pages' answer lists.
 
 ### Why Gno.land
 
-- **The rules are readable code.** Anyone can open the realm's Source tab and check how a word is judged before they play.
-- **The realm is the app.** `Render` draws the page in gnoweb, including the hive as an SVG image. There is no server, database or frontend to trust or keep running.
+- **The rules are readable code.** Anyone can open the Source tab and check how a word is judged before playing.
+- **The realm is the app.** `Render` draws every page in gnoweb. There is no server, database or frontend to trust or keep running.
 - **Moves are signed transactions.** A score on the board is chain state written by the player's own wallet.
-- **Shared building blocks.** The word list is a package other realms can import; the rules package can be reused for other word games.
+- **Shared building blocks.** The word list is a package any realm can import; the rules package can serve other word games.
 
 ## Measured costs
 
-From the real deploy to Onyx on 2026-11-30, as reported by `gnokey`:
+Deploy gas is from the real Onyx deploys on 2026-11-30, as reported by gnokey. Play and Render figures are from a local gnodev chain on the same Gno version.
 
-| Operation | Gas used (Onyx, gnokey) | Storage deposit (measured on local gnodev) |
+| Operation | Gas | Storage |
 |---|---|---|
-| Deploy `wordlist/v1` | 106,653,953 | about 8.3 GNOT |
-| Deploy `hive/v1` | 20,869,102 | about 3.2 GNOT |
-| Deploy the game realm (v2) | 35,035,420 | about 2.6 GNOT |
-| `Play`, first move of the day (local gnodev) | about 14,000,000 | about 8.9 KB |
-| `Play`, a later move (local gnodev) | about 14,900,000 | about 100 bytes |
-
-A single word lookup costs about 230,000 gas.
+| Deploy `wordlist/v1` (Onyx) | 106,653,953 | about 8.3 GNOT |
+| Deploy `hive/v1` (Onyx) | 20,869,102 | about 3.2 GNOT |
+| Deploy the game realm v4 (local) | about 76,400,000 | 38,722 bytes |
+| A new player's first move (local) | 14.0M to 15.5M | about 3,700 bytes (v3: 8,500) |
+| A repeat move (local) | about 14.4M | 25 bytes |
+| The largest legal move, 2,048 bytes (local) | about 38.3M | |
+| An oversized 15 KB move, refused (local) | about 3.7M | none |
+| Render today's page (local) | about 50M | |
+| Render a past day with all its answers (local) | about 311M | |
 
 ## Real vs simplified
 
 | Piece | Status |
 |---|---|
-| Word checking, scoring, ranks, streaks, leaderboard | Real, on Onyx testnet |
+| Word checking, scoring, ranks, streaks, top 10, first finders | Real, on Onyx testnet |
 | Wallet signing | Real, through Adena with gnoweb's function form |
-| Usernames on the board | Real: shows a registered `r/sys/users` name, else a short address |
+| Usernames on the board | Real: a registered `r/sys/users` name, else a short address |
 | Puzzle schedule | 365 puzzles, then repeats. Puzzle numbers keep counting. |
 | Mainnet | Not deployed yet |
-| Phones | View only (no mobile Gno wallet exists) |
-| Fair play | Not enforced. All answers are derivable from public data, so a solver bot can find every word. No money is at stake, so the board is for fun. |
-| Answers for past days | Not shown yet |
+| Phones | View only until Adena's mobile app ships |
+| Fair play | Honor system. Every answer is derivable from public data, so a solver script can find every word. No money is at stake. |
+| Player history | A player's page shows today and their streak; past days' words are not stored per player |
 
 ## Versions
 
-Deployed Gno packages cannot be changed, so fixes ship as new paths.
+Deployed Gno packages cannot be changed, so fixes ship as new paths. `wordlist/v1` and `hive/v1` are unchanged and shared by every version.
 
 - `spellcask/v1`: first deploy. Its Play link opened Adena before the player had typed any words.
-- `spellcask/v2`: Play opens gnoweb's function form instead, so words are filled in before Adena appears.
-- `spellcask/v3`: adds a "How to play" section to the main page. **This is the current version.**
-
-`wordlist/v1` and `hive/v1` are unchanged and shared by all three.
+- `spellcask/v2`: Play opens gnoweb's function form, so words are filled in before Adena appears.
+- `spellcask/v3`: a How to play section on the main page.
+- `spellcask/v4`: **current.** Fixes from an adversarial review: no spoilers on player pages, past-day answers, any whitespace or punctuation between words, size caps, user-only plays, 56% less storage per new player, bounded day pages, tied places, first finders, and links back on every page.
 
 ## Run and test locally
 
 ```sh
 # Gno v1.8.0-rc.1 tools: https://github.com/gnolang/gno/releases/tag/v1.8.0-rc.1
+export GNOROOT=/path/to/a/gno/checkout/at/v1.8.0-rc.1
+python3 tools/seedcache.py   # offline only: copies the standard packages into gno's module cache
 gno test ./...
 gno lint ./...
 ```
 
-To deploy under your own address: `sh tools/deploy.sh <gnokey key name> https://rpc.onyx.testnets.gno.land:443 onyx-1`. The script rewrites package paths to the key's address, skips packages that are already live, and waits for Onyx's package approval.
+To deploy under your own address: `sh tools/deploy.sh <gnokey key name> https://rpc.onyx.testnets.gno.land:443 onyx-1`. The script rewrites package paths to the key's address, checks the key can pay each deposit, skips packages that are already live, and waits for Onyx's package approval.
 
 ## Project layout
 
 ```text
 gno.land/p/<addr>/wordlist/v1   word list package (words.gno is generated)
 gno.land/p/<addr>/hive/v1       rules package (schedule.gno is generated)
-gno.land/r/<addr>/spellcask/v3  the game realm
+gno.land/r/<addr>/spellcask/v4  the game realm
 tools/gen.py                    generates words.gno and schedule.gno
 tools/deploy.sh                 idempotent deploy to any Gno chain
 tools/setaddr.sh                rewrites package paths to a deployer address
+tools/seedcache.py              seeds gno's module cache for offline tests and CI
+.github/workflows/test.yml      CI: gno test and gno lint at the pinned Gno release
 ```
 
 ## Credits
