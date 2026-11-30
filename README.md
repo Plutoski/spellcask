@@ -31,6 +31,18 @@ Spellcask is built so it has nothing to hide. Each day shows seven letters, one 
 3. Open the [rules package source](https://onyx.testnets.gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1$source&file=check.gno): `rules` is the ordered table that judges every word.
 4. From a terminal: `gnokey query vm/qrender --data "gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:" -remote https://rpc.onyx.testnets.gno.land:443`
 
+## Played on Onyx
+
+Three wallets played puzzle #1 on 2026-11-30. Each hash opens the transaction from the Onyx RPC. Each player link opens that player's page as the realm renders it.
+
+| Block | Player | Words sent | Result | Gas used | Transaction |
+|---|---|---|---|---|---|
+| 1531552 | [g1cx7y…4e5y](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1cx7y6gasl62w9ufrq82jpe54scfxgsra8e4e5y) | `glue gene genuinely` | 18 points, first pangram of the day | 14,771,295 | [`BA19F622…EB127E`](https://rpc.onyx.testnets.gno.land/tx?hash=0xBA19F622EEA189D02171DD5F59239EFF3006F6B742F038744858CA59B8EB127E) |
+| 1531565 | [g1wu40…yl38](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1wu40lfve29tzyhvl974yfagc5vrkefnxpkyl38) | `lung lunge lying` | 11 points | 15,260,424 | [`B00CC7AA…4F23DC`](https://rpc.onyx.testnets.gno.land/tx?hash=0xB00CC7AA73DA634301F681FD8D58AFF89A7823D95C003BAE15C34CBDCA4F23DC) |
+| 1531574 | [g1lcp9…mkxt](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1lcp94qxhd28gqt7hl29sndk0xc46nxdw84mkxt) | `gill ginny giggle` | 12 points | 15,906,008 | [`26402C27…579B3A`](https://rpc.onyx.testnets.gno.land/tx?hash=0x26402C27B4C67E8DA84CBC1E1E4A4398C83DD5C5414323EDE4BA3F1BA2579B3A) |
+
+The [puzzle #1 page](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:day/1) shows the same three players and scores, drawn by `Render`.
+
 ## Play in one minute
 
 1. Install the [Adena](https://adena.app) extension in Chrome and switch it to the Onyx testnet.
@@ -89,14 +101,14 @@ Each day's letters come from a schedule generated offline by [`tools/gen.py`](to
 
 ## Measured costs
 
-Deploy gas is from the real Onyx deploys on 2026-11-30, as reported by gnokey. Play and Render figures are from a local gnodev chain on the same Gno version.
+Deploy gas is from the real Onyx deploys on 2026-11-30, as reported by gnokey. First-move gas is from the three real plays above. The other play and Render figures are from a local gnodev chain on the same Gno version.
 
 | Operation | Gas | Storage |
 |---|---|---|
 | Deploy `wordlist/v1` (Onyx) | 106,653,953 | about 8.3 GNOT |
 | Deploy `hive/v1` (Onyx) | 20,869,102 | about 3.2 GNOT |
 | Deploy the game realm v4 (local) | about 76,400,000 | 38,722 bytes |
-| A new player's first move (local) | 14.0M to 15.5M | about 3,700 bytes (v3: 8,500) |
+| A new player's first move (Onyx, 3 real plays) | 14.8M to 15.9M | about 3,700 bytes (v3: 8,500) |
 | A repeat move (local) | about 14.4M | 25 bytes |
 | The largest legal move, 2,048 bytes (local) | about 38.3M | |
 | An oversized 15 KB move, refused (local) | about 3.7M | none |
