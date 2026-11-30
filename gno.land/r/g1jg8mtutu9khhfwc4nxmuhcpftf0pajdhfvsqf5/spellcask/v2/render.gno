@@ -4,7 +4,6 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/svg/v0"
 	"gno.land/p/nt/ufmt/v0"
 
@@ -12,7 +11,7 @@ import (
 	"gno.land/r/sys/users"
 )
 
-const home = "/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/spellcask/v1"
+const home = "/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/spellcask/v2"
 
 // Render serves "" (today), "player/<addr>", "day/<puzzle number>" and "rules".
 func Render(path string) string {
@@ -36,8 +35,8 @@ func renderToday() string {
 	out := ufmt.Sprintf("# Spellcask #%d\n\n*The barkeep has chalked today's letters on a fresh cask.*\n\n%s\n\n", b.Puzzle.Number, hiveSVG(b.Puzzle))
 	out += ufmt.Sprintf("**%s** (%s) - max score **%d** - **%s** today\n\n",
 		count(b.Puzzle.Words, "word"), count(b.Puzzle.Pangrams, "pangram"), b.Puzzle.MaxScore, count(b.entries.Size(), "player"))
-	out += "## [Play today's puzzle](" + txlink.NewLink("Play").AddArgs("words", "").URL() + ")\n\n"
-	out += "Type one or more words separated by spaces; Adena asks you to sign. [Rules](" + home + ":rules)\n\n"
+	out += "## [Play today's puzzle](" + home + "$help#func-Play)\n\n"
+	out += "Type your words in the **words** box, separated by spaces, then press **Execute**. Adena asks you to sign. [Rules](" + home + ":rules)\n\n"
 	return out + "## Top 10\n\n" + boardTable(b, 10)
 }
 

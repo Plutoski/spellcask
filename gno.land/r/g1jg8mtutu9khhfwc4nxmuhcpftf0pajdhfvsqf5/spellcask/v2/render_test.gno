@@ -39,8 +39,8 @@ func TestRenderToday(cur realm, t *testing.T) {
 		"**"+itoa(p.Words)+" words** ("+itoa(p.Pangrams)+" pangram"+plural(p.Pangrams)+") - max score **"+itoa(p.MaxScore)+"**",
 		"**2 players** today",
 		"## [Play today's puzzle](",
-		"$help&func=Play&words=",
-		"Type one or more words separated by spaces; Adena asks you to sign.",
+		"/spellcask/v2$help#func-Play",
+		"Type your words in the **words** box, separated by spaces, then press **Execute**. Adena asks you to sign.",
 		"## Top 10",
 		"| # | Player | Score |",
 		"| 1 | ["+shortAddr(alice)+"]",
@@ -143,9 +143,13 @@ func TestRenderUnknownPath(t *testing.T) {
 
 func itoa(n int) string { return ufmt.Sprintf("%d", n) }
 
-func TestRenderLinksStayOnV1(t *testing.T) {
+func TestRenderLinksStayOnV2(t *testing.T) {
 	fresh()
-	contains(t, Render(""), "/spellcask/v1$help&func=Play", "/spellcask/v1:rules")
+	out := Render("")
+	contains(t, out, "/spellcask/v2$help#func-Play", "/spellcask/v2:rules")
+	if strings.Contains(out, "func=Play") || strings.Contains(out, "/v1") {
+		t.Fatalf("Render must not hold a Play txlink or mention v1:\n%s", out)
+	}
 }
 
 func TestRenderCountsUseSingular(cur realm, t *testing.T) {
