@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | ▶ **Play it live** (Onyx testnet) | https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4 |
-| Demo video | _link added at submission_ |
+| Demo video | [Watch the 2-minute demo on YouTube](https://youtu.be/LLFI8Q6QGGE) |
 | Network | Gno.land Onyx testnet (`onyx-1`), Gno v1.8.0-rc.1 |
 | Status | Live on testnet. Not on mainnet yet. No money at stake. |
 | Tests | `gno test ./...` and `gno lint` run in CI on every push |
