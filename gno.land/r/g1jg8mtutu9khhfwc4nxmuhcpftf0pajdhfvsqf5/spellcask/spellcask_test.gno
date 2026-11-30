@@ -71,7 +71,7 @@ func TestPlayScoresValidWordsAndListsTheRest(cur realm, t *testing.T) {
 	msg := play(cur, alice, strings.ToUpper(four.word)+", "+five.word+" qqqq "+four.word)
 
 	uassert.Equal(t, 6, todayBoard().entryOf(alice).Score)
-	for _, want := range []string{"+6 points for 2 words", "qqqq uses a letter", four.word + " was already found"} {
+	for _, want := range []string{"+6 points for 2 words.", "qqqq uses a letter", four.word + " was already found"} {
 		uassert.True(t, strings.Contains(msg, want), "message "+msg+" lacks "+want)
 	}
 	uassert.Equal(t, 2, len(todayBoard().entryOf(alice).Words))
@@ -95,7 +95,7 @@ func TestPlayRejectsRepeatsAcrossCalls(cur realm, t *testing.T) {
 
 	msg := play(cur, alice, four.word+" "+five.word)
 	uassert.Equal(t, 6, todayBoard().entryOf(alice).Score)
-	uassert.True(t, strings.Contains(msg, "+5 points for 1 words"), msg)
+	uassert.True(t, strings.Contains(msg, "+5 points for 1 word."), msg)
 
 	uassert.AbortsContains(t, cur, "already found", func() { play(cur, alice, four.word) })
 	uassert.Equal(t, 6, todayBoard().entryOf(alice).Score)
@@ -190,4 +190,11 @@ func todayBoard() *dayBoard {
 		b = boardFor(today())
 	}
 	return b
+}
+
+func TestPlayMessageSingular(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	msg := play(cur, alice, four.word)
+	uassert.True(t, strings.HasPrefix(msg, "+1 point for 1 word. Today: 1/"), msg)
 }

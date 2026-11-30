@@ -46,8 +46,8 @@ func Play(cur realm, words string) string {
 	b.save(who, e)
 	playedOn(who, day, gained, firstToday)
 
-	msg := ufmt.Sprintf("+%d points for %d words. Today: %d/%d, %s.",
-		gained, scored, e.Score, b.Puzzle.MaxScore, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name)
+	msg := ufmt.Sprintf("+%d point%s for %d word%s. Today: %d/%d, %s.",
+		gained, plural(gained), scored, plural(scored), e.Score, b.Puzzle.MaxScore, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name)
 	if len(rejected) > 0 {
 		msg += " Not scored: " + strings.Join(rejected, "; ") + "."
 	}

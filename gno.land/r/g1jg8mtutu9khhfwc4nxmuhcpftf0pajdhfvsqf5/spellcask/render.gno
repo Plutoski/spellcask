@@ -31,10 +31,10 @@ func Render(path string) string {
 
 func renderToday() string {
 	day := today()
-	b := boardFor(day)
+	b := viewBoard(day)
 	out := ufmt.Sprintf("# Spellcask #%d\n\n%s\n\n", b.Puzzle.Number, hiveSVG(b.Puzzle))
-	out += ufmt.Sprintf("**%d words** (%d pangrams) - max score **%d** - **%d players** today\n\n",
-		b.Puzzle.Words, b.Puzzle.Pangrams, b.Puzzle.MaxScore, b.entries.Size())
+	out += ufmt.Sprintf("**%d words** (%d pangram%s) - max score **%d** - **%d players** today\n\n",
+		b.Puzzle.Words, b.Puzzle.Pangrams, plural(b.Puzzle.Pangrams), b.Puzzle.MaxScore, b.entries.Size())
 	out += "[Play](" + txlink.NewLink("Play").AddArgs("words", "").URL() + ") - [Rules](" + home + ":rules)\n\n"
 	return out + "## Top 10\n\n" + boardTable(b, 10)
 }
@@ -56,7 +56,7 @@ func renderPlayer(who address) string {
 		return "# Unknown player\n\nThat is not a valid address."
 	}
 	day := today()
-	b := boardFor(day)
+	b := viewBoard(day)
 	e, p := b.entryOf(who), playerOf(who)
 	if e == nil {
 		return "# " + shortAddr(who) + "\n\nNo words found today yet. [Play](" + home + ")"
@@ -128,7 +128,7 @@ func shortAddr(a address) string {
 
 // hiveSVG draws the seven letters as hexagons, center letter highlighted.
 func hiveSVG(p hive.Puzzle) string {
-	cell := [7][2]int{{0, 0}, {69, 0}, {35, 60}, {-35, 60}, {-69, 0}, {-35, -60}, {35, -60}}
+	cell := [7][2]int{{0, 0}, {72, 0}, {36, 62}, {-36, 62}, {-72, 0}, {-36, -62}, {36, -62}}
 	c := svg.NewCanvas(300, 280).WithViewBox(0, 0, 300, 280)
 	for i, l := range strings.ToUpper(p.Letters()) {
 		x, y := 150+cell[i][0], 140+cell[i][1]

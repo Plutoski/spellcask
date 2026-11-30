@@ -54,13 +54,21 @@ func boardOf(day int) *dayBoard {
 	return b
 }
 
-// boardFor returns day's board, creating it on the first play of the day.
-func boardFor(day int) *dayBoard {
+// viewBoard returns day's board for reading. When nobody has played yet it is
+// an empty board that is not stored, so Render never writes state.
+func viewBoard(day int) *dayBoard {
 	if b := boardOf(day); b != nil {
 		return b
 	}
-	b := &dayBoard{Day: day, Puzzle: hive.ForDay(day)}
-	days.Set(dayKey(day), b)
+	return &dayBoard{Day: day, Puzzle: hive.ForDay(day)}
+}
+
+// boardFor returns day's board, storing it on the first play of the day.
+func boardFor(day int) *dayBoard {
+	b := viewBoard(day)
+	if boardOf(day) == nil {
+		days.Set(dayKey(day), b)
+	}
 	return b
 }
 

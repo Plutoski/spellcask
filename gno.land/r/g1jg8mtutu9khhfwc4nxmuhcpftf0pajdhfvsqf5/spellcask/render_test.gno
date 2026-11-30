@@ -33,7 +33,7 @@ func TestRenderToday(cur realm, t *testing.T) {
 		"# Spellcask #1",
 		"![Hive: center letter "+strings.ToUpper(string(p.Center)),
 		"data:image/svg+xml;base64,",
-		"**"+itoa(p.Words)+" words** ("+itoa(p.Pangrams)+" pangrams) - max score **"+itoa(p.MaxScore)+"**",
+		"**"+itoa(p.Words)+" words** ("+itoa(p.Pangrams)+" pangram"+plural(p.Pangrams)+") - max score **"+itoa(p.MaxScore)+"**",
 		"**2 players**",
 		"$help&func=Play&words=",
 		"## Top 10",
@@ -47,6 +47,8 @@ func TestRenderToday(cur realm, t *testing.T) {
 func TestRenderTodayEmptyBoard(t *testing.T) {
 	fresh()
 	contains(t, Render(""), "# Spellcask #1", "**0 players**", "Nobody has scored yet")
+	Render("player/" + alice.String())
+	uassert.Equal(t, 0, days.Size(), "Render must not store a board")
 }
 
 func TestRenderHiveSVGHighlightsCenter(t *testing.T) {
