@@ -1,6 +1,7 @@
 package spellcask
 
 import (
+	"chain/runtime"
 	"strings"
 	"testing"
 
@@ -247,4 +248,23 @@ func TestPlayMessageSingular(cur realm, t *testing.T) {
 	four, _, _ := answers(t)
 	msg := play(cur, alice, four.word)
 	uassert.True(t, strings.HasPrefix(msg, "+1 point for 1 word. Today: 1/"), msg)
+}
+
+func TestPlayRefusesCallsFromAnotherRealm(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/demo/proxy"))
+
+	uassert.AbortsContains(t, cur, "calls from another realm are refused", func() { Play(cross(cur), four.word) })
+	uassert.Equal(t, 0, players.Size())
+}
+
+func TestPlayCreditsTheSignerOfAMsgRun(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	testing.SetRealm(runtime.NewRealm(alice, "gno.land/e/"+alice.String()+"/run"))
+
+	Play(cross(cur), four.word)
+
+	uassert.Equal(t, 1, todayBoard().entryOf(alice).Score)
 }

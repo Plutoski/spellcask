@@ -14,7 +14,13 @@ import (
 // returned message and do not abort the call. It panics only when no word scored,
 // so a wasted transaction is rolled back.
 func Play(cur realm, words string) string {
-	who := cur.Previous().Address()
+	caller := cur.Previous()
+	// A realm calling Play would pool every player behind its one address.
+	// IsUser accepts a direct call and a MsgRun script, which runs as its signer.
+	if !caller.IsUser() {
+		panic("Play must be signed by the player; calls from another realm are refused")
+	}
+	who := caller.Address()
 	moves := parseWords(words)
 	day := today()
 	b := boardFor(day)
