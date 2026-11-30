@@ -11,7 +11,10 @@ import (
 	"gno.land/r/sys/users"
 )
 
-const home = "/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4"
+const (
+	home     = "/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4"
+	playForm = home + "$help#func-Play"
+)
 
 // Render serves "" (today), "player/<addr>", "day/<puzzle number>" and "rules".
 func Render(path string) string {
@@ -22,11 +25,16 @@ func Render(path string) string {
 	case path == "rules":
 		return renderRules()
 	case kind == "player":
-		return renderPlayer(address(arg))
+		return renderPlayer(address(strings.ToLower(arg)))
 	case kind == "day":
 		return renderDay(arg)
 	}
-	return "# Not found\n\n[Back to today](" + home + ")"
+	return "# Not found\n\nTry day/<puzzle number> or player/<address>.\n\n" + nav()
+}
+
+// nav leads every page but today's back to the game.
+func nav() string {
+	return "[Back to today](" + home + ") · [Play](" + playForm + ")\n"
 }
 
 func renderToday() string {
@@ -36,7 +44,7 @@ func renderToday() string {
 	out += ufmt.Sprintf("**%s** (%s) - max score **%d** - **%s** today\n\n",
 		count(p.Words, "word"), count(p.Pangrams, "pangram"), p.MaxScore, count(b.players, "player"))
 	out += howToPlay(p)
-	out += "## [Play today's puzzle](" + home + "$help#func-Play)\n\n"
+	out += "## [Play today's puzzle](" + playForm + ")\n\n"
 	out += "Words box, then **Execute**.\n\n"
 	return out + "## Top 10\n\n" + boardTable(b, p)
 }
@@ -60,30 +68,58 @@ func renderRules() string {
 	for _, r := range hive.Ranks() {
 		out += ufmt.Sprintf("- %s: %d%% of the max score\n", r.Name, r.MinPercent)
 	}
-	return out + "\n[Back to today](" + home + ")"
+	return out + "\n" + nav()
 }
 
+// renderPlayer shows a player's progress without today's words, so the page
+// cannot be used to copy answers.
 func renderPlayer(who address) string {
 	if !who.IsValid() {
-		return "# Unknown player\n\nThat is not a valid address."
+		return "# Unknown player\n\nThat is not a valid address.\n\n" + nav()
 	}
 	day := today()
 	puzzle := hive.ForDay(day)
 	e, p := entryOf(who, day), playerOf(who)
+	out := "# " + nameOf(who)
 	if e == nil {
-		return "# " + nameOf(who) + "\n\nNo words found today yet. [Play](" + home + ")"
+		out += ufmt.Sprintf("\n\nNo words yet on today's puzzle, #%d.\n\n", puzzle.Number)
+	} else {
+		out += ufmt.Sprintf(" the %s\n\nToday, #%d: **%d of %d words**, **%s** of %d",
+			hive.RankOf(e.score, puzzle.MaxScore).Name, puzzle.Number, e.count(), puzzle.Words, count(e.score, "point"), puzzle.MaxScore)
+		if e.pangrams > 0 {
+			out += ", " + count(e.pangrams, "pangram")
+		}
+		out += ".\n\n" + toNextRank(e.score, puzzle.MaxScore) + "\n\n"
 	}
-	rank := hive.RankOf(e.score, puzzle.MaxScore)
-	out := ufmt.Sprintf("# %s the %s\n\n**%s** - streak %d (best %d)\n\n",
-		nameOf(who), rank.Name, count(e.score, "point"), p.streakOn(day), p.best)
-	out += "Words today: " + strings.ReplaceAll(e.words, " ", ", ") + "\n\n"
-	return out + "Share: `" + shareLine(puzzle, e, p.streakOn(day)) + "`"
+	if p != nil {
+		streak := p.streakOn(day)
+		out += ufmt.Sprintf("Streak **%d** (best %d) · %s played", streak, p.best, count(p.played, "day"))
+		if e == nil && streak > 0 {
+			out += " · play today to keep it"
+		}
+		out += "\n\n"
+	}
+	if e != nil {
+		out += "Share: `" + shareLine(puzzle, e, p.streakOn(day)) + "`\n\n"
+	}
+	return out + nav()
+}
+
+// toNextRank says how many points the next rank needs.
+func toNextRank(score, max int) string {
+	for _, r := range hive.Ranks() {
+		// RankOf grants r once score*100 >= MinPercent*max.
+		if need := (r.MinPercent*max + 99) / 100; need > score {
+			return ufmt.Sprintf("**%s** to %s.", count(need-score, "point"), r.Name)
+		}
+	}
+	return "Top rank reached."
 }
 
 func renderDay(arg string) string {
 	n, err := strconv.Atoi(arg)
 	if err != nil || n < 1 {
-		return "# Not found\n\nUse day/<puzzle number>."
+		return "# Not found\n\nUse day/<puzzle number>.\n\n" + nav()
 	}
 	b := boardOf(n - 1)
 	if b == nil {

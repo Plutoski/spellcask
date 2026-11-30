@@ -101,13 +101,72 @@ func TestRenderPlayer(cur realm, t *testing.T) {
 
 	out := Render("player/" + alice.String())
 
-	rank := hive.RankOf(5, hive.ForDay(1).MaxScore).Name
-	contains(t, out, "# "+shortAddr(alice)+" the "+rank, "**5 points** - streak 2 (best 2)", "Words today: "+five.word,
+	p := hive.ForDay(1)
+	rank := hive.RankOf(5, p.MaxScore).Name
+	contains(t, out, "# "+nameOf(alice)+" the "+rank,
+		"Today, #2: **1 of "+itoa(p.Words)+" words**, **5 points** of "+itoa(p.MaxScore)+".",
+		"Streak **2** (best 2) · 2 days played",
 		"Share: `Spellcask #2 · "+rank+" · 5 pts · 0 pangrams · streak 2`")
-	uassert.False(t, strings.Contains(out, four.word), "yesterday's words stay hidden")
+	uassert.False(t, strings.Contains(out, "keep it"), "already played today")
 
-	contains(t, Render("player/"+bob.String()), "No words found today yet")
+	contains(t, Render("player/"+bob.String()), "No words yet on today's puzzle, #2.")
 	contains(t, Render("player/nope"), "not a valid address")
+}
+
+// Today's words stay off every page, so nobody can copy the leader.
+func TestRenderPlayerHidesTodaysWords(cur realm, t *testing.T) {
+	fresh()
+	four, five, pan := answers(t)
+	play(cur, alice, four.word+" "+five.word+" "+pan.word)
+
+	for _, page := range []string{"player/" + alice.String(), "", "day/1"} {
+		out := Render(page)
+		for _, w := range []string{four.word, five.word, pan.word} {
+			uassert.False(t, strings.Contains(strings.ToLower(out), w), page+" shows "+w)
+		}
+	}
+	contains(t, Render("player/"+alice.String()), "**3 of ", "1 pangram")
+}
+
+func TestRenderPlayerSaysPointsToTheNextRank(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	play(cur, alice, four.word)
+
+	// Puzzle #1 has a max score of 148; Patron starts at 5%, which is 7.4 points.
+	uassert.Equal(t, 148, hive.ForDay(0).MaxScore)
+	contains(t, Render("player/"+alice.String()), "**7 points** to Patron.")
+	uassert.Equal(t, "Top rank reached.", toNextRank(148, 148))
+}
+
+// A streak still alive from yesterday shows before today's first play.
+func TestRenderPlayerShowsALiveStreakBeforeTodaysPlay(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	play(cur, alice, four.word)
+	nextDay()
+
+	out := Render("player/" + alice.String())
+	contains(t, out, "No words yet on today's puzzle, #2.", "Streak **1** (best 1) · 1 day played · play today to keep it")
+
+	nextDay()
+	contains(t, Render("player/"+alice.String()), "Streak **0** (best 1)")
+}
+
+func TestRenderPlayerAcceptsAnUppercaseAddress(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	play(cur, alice, four.word)
+
+	contains(t, Render("player/"+strings.ToUpper(alice.String())), "# "+nameOf(alice)+" the ", "**1 of ")
+}
+
+func TestEveryPageLeadsBackToTheGame(t *testing.T) {
+	fresh()
+	links := []string{"[Back to today](" + home + ")", "[Play](" + home + "$help#func-Play)"}
+	for _, page := range []string{"player/" + alice.String(), "player/nope", "rules", "nowhere", "day/x"} {
+		contains(t, Render(page), links...)
+	}
 }
 
 func TestRenderShareLineCountsPangrams(cur realm, t *testing.T) {
@@ -170,7 +229,7 @@ func TestRenderCountsUseSingular(cur realm, t *testing.T) {
 	out := Render("")
 	contains(t, out, "**1 player** today")
 	uassert.False(t, strings.Contains(out, "1 players"), "singular player")
-	contains(t, Render("player/"+alice.String()), "**1 point** - ")
+	contains(t, Render("player/"+alice.String()), "**1 point** of ")
 
 	nextDay()
 	four, _, pan = answers(t)
