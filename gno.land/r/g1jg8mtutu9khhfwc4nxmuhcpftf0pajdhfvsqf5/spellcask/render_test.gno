@@ -1,0 +1,134 @@
+package spellcask
+
+import (
+	"encoding/base64"
+	"strings"
+	"testing"
+
+	"gno.land/p/nt/ufmt/v0"
+	"gno.land/p/nt/uassert/v0"
+
+	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/hive"
+)
+
+func contains(t *testing.T, out string, wants ...string) {
+	t.Helper()
+	for _, w := range wants {
+		if !strings.Contains(out, w) {
+			t.Errorf("output lacks %q:\n%s", w, out)
+		}
+	}
+}
+
+func TestRenderToday(cur realm, t *testing.T) {
+	fresh()
+	four, five, _ := answers(t)
+	p := hive.ForDay(0)
+	play(cur, alice, four.word+" "+five.word)
+	play(cur, bob, four.word)
+
+	out := Render("")
+
+	contains(t, out,
+		"# Spellcask #1",
+		"![Hive: center letter "+strings.ToUpper(string(p.Center)),
+		"data:image/svg+xml;base64,",
+		"**"+itoa(p.Words)+" words** ("+itoa(p.Pangrams)+" pangrams) - max score **"+itoa(p.MaxScore)+"**",
+		"**2 players**",
+		"$help&func=Play&words=",
+		"## Top 10",
+		"| 1 | ["+shortAddr(alice)+"]",
+		"| 2 | ["+shortAddr(bob)+"]",
+		"| 6 | ", "| 1 | ", // scores
+	)
+	uassert.True(t, strings.Index(out, shortAddr(alice)) < strings.Index(out, shortAddr(bob)), "alice leads bob")
+}
+
+func TestRenderTodayEmptyBoard(t *testing.T) {
+	fresh()
+	contains(t, Render(""), "# Spellcask #1", "**0 players**", "Nobody has scored yet")
+}
+
+func TestRenderHiveSVGHighlightsCenter(t *testing.T) {
+	p := hive.ForDay(0)
+	out := hiveSVG(p)
+	b64 := strings.TrimSuffix(strings.SplitN(out, "base64,", 2)[1], ")")
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svg := string(raw)
+
+	uassert.Equal(t, 7, strings.Count(svg, "<polygon"))
+	uassert.Equal(t, 1, strings.Count(svg, `fill="#e8a33d"`), "exactly one highlighted cell")
+	for _, l := range strings.ToUpper(p.Letters()) {
+		contains(t, svg, ">"+string(l)+"</text>")
+	}
+	// the highlighted cell comes first and carries the center letter
+	first := svg[strings.Index(svg, "<text"):]
+	contains(t, first[:strings.Index(first, "</text>")], strings.ToUpper(string(p.Center)))
+}
+
+func TestRenderPlayer(cur realm, t *testing.T) {
+	fresh()
+	four, five, pan := answers(t)
+	play(cur, alice, four.word+" "+pan.word)
+	nextDay()
+	_, five, _ = answers(t) // day 2 has its own puzzle
+	play(cur, alice, five.word)
+
+	out := Render("player/" + alice.String())
+
+	rank := hive.RankOf(5, hive.ForDay(1).MaxScore).Name
+	contains(t, out, shortAddr(alice), "**5 points** - "+rank, "streak 2 (best 2)", "Words today: "+five.word,
+		"Share: `Spellcask #2 · "+rank+" · 5 pts · 0 pangrams · streak 2`")
+	uassert.False(t, strings.Contains(out, four.word), "yesterday's words stay hidden")
+
+	contains(t, Render("player/"+bob.String()), "No words found today yet")
+	contains(t, Render("player/nope"), "not a valid address")
+}
+
+func TestRenderShareLineCountsPangrams(cur realm, t *testing.T) {
+	fresh()
+	_, _, pan := answers(t)
+	play(cur, alice, pan.word)
+	e := todayBoard().entryOf(alice)
+	line := shareLine(todayBoard(), e, 1)
+	uassert.Equal(t, "Spellcask #1 · "+hive.RankOf(e.Score, hive.ForDay(0).MaxScore).Name+" · "+itoa(e.Score)+" pts · 1 pangram · streak 1", line)
+	uassert.False(t, strings.Contains(line, pan.word), "share line hides words")
+}
+
+func TestRenderPastDay(cur realm, t *testing.T) {
+	fresh()
+	four, _, pan := answers(t)
+	play(cur, alice, pan.word)
+	play(cur, bob, four.word)
+	nextDay()
+
+	out := Render("day/1")
+
+	contains(t, out, "# Spellcask #1", "2 players", "## Board", "## Pangram finders",
+		"- "+shortAddr(alice)+" (1)")
+	uassert.False(t, strings.Contains(out, "- "+shortAddr(bob)), "bob found no pangram")
+	contains(t, Render("day/2"), "Nobody played this day")
+	contains(t, Render("day/x"), "Use day/<puzzle number>")
+	contains(t, Render("day/0"), "Use day/<puzzle number>")
+}
+
+func TestRenderPastDayWithoutPangrams(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	play(cur, bob, four.word)
+	contains(t, Render("day/1"), "Nobody found one")
+}
+
+func TestRenderRules(t *testing.T) {
+	out := Render("rules")
+	contains(t, out, "# Spellcask rules", "7 extra points", "- Stranger: 0%", "- Cask Master: 100%")
+}
+
+func TestRenderUnknownPath(t *testing.T) {
+	contains(t, Render("nowhere"), "# Not found")
+}
+
+func itoa(n int) string { return ufmt.Sprintf("%d", n) }
