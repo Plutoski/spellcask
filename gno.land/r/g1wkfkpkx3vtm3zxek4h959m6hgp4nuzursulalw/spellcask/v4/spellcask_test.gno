@@ -7,6 +7,7 @@ import (
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
+	"gno.land/p/nt/ufmt/v0"
 
 	"gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1"
 	"gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/wordlist/v1"
@@ -68,13 +69,62 @@ func TestPlayScoresValidWordsAndListsTheRest(cur realm, t *testing.T) {
 	fresh()
 	four, five, _ := answers(t)
 
-	msg := play(cur, alice, strings.ToUpper(four.word)+", "+five.word+" qqqq "+four.word)
+	msg := play(cur, alice, strings.ToUpper(four.word)+", "+five.word+" qqqq")
 
 	uassert.Equal(t, 6, todayBoard().entryOf(alice).Score)
-	for _, want := range []string{"+6 points for 2 words.", "qqqq uses a letter", four.word + " was already found"} {
+	for _, want := range []string{"+6 points for 2 words.", "qqqq uses a letter"} {
 		uassert.True(t, strings.Contains(msg, want), "message "+msg+" lacks "+want)
 	}
 	uassert.Equal(t, 2, len(todayBoard().entryOf(alice).Words))
+}
+
+func TestPlaySplitsOnAnyWhitespaceOrPunctuation(cur realm, t *testing.T) {
+	fresh()
+	four, five, pan := answers(t)
+
+	msg := play(cur, alice, four.word+"\t"+five.word+".\n"+strings.ToUpper(pan.word)+"!;")
+
+	uassert.True(t, strings.HasPrefix(msg, ufmt.Sprintf("+%d points for 3 words.", 1+5+pan.points)), msg)
+	uassert.False(t, strings.Contains(msg, "Not scored"), msg)
+}
+
+func TestPlayCountsARepeatedWordOnce(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+
+	msg := play(cur, alice, four.word+" "+four.word+", "+strings.ToUpper(four.word))
+
+	uassert.True(t, strings.HasPrefix(msg, "+1 point for 1 word."), msg)
+	uassert.False(t, strings.Contains(msg, "already found"), msg)
+}
+
+func TestPlayRefusesMoreThan64Words(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	words := strings.Repeat("qqqq ", 63) + four.word
+
+	uassert.True(t, strings.HasPrefix(play(cur, alice, words), "+1 point for 1 word."), "64 words is a legal move")
+	fresh()
+	uassert.AbortsContains(t, cur, "too many words: 65 given, a move takes at most 64", func() {
+		play(cur, alice, words+" "+four.word)
+	})
+	uassert.Equal(t, 0, days.Size(), "no board stored")
+	uassert.Equal(t, 0, players.Size(), "no player stored")
+}
+
+func TestPlayNamesAtMostTenRefusedWords(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	junk := ""
+	for i := 0; i < 15; i++ {
+		junk += " qqq" + string(rune('a'+i))
+	}
+
+	msg := play(cur, alice, four.word+junk)
+
+	uassert.Equal(t, 10, strings.Count(msg, "uses a letter"), msg)
+	uassert.True(t, strings.HasSuffix(msg, "; and 5 more."), msg)
+	uassert.AbortsContains(t, cur, "; and 5 more", func() { play(cur, alice, junk) })
 }
 
 func TestPlayPangramBonus(cur realm, t *testing.T) {

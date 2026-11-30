@@ -2,6 +2,7 @@ package spellcask
 
 import (
 	"strings"
+	"unicode"
 
 	"gno.land/p/nt/ufmt/v0"
 
@@ -14,6 +15,7 @@ import (
 // so a wasted transaction is rolled back.
 func Play(cur realm, words string) string {
 	who := cur.Previous().Address()
+	moves := parseWords(words)
 	day := today()
 	b := boardFor(day)
 
@@ -25,7 +27,7 @@ func Play(cur realm, words string) string {
 
 	gained, scored := 0, 0
 	var rejected []string
-	for _, w := range strings.FieldsFunc(strings.ToLower(words), isSeparator) {
+	for _, w := range moves {
 		if e.found(w) {
 			rejected = append(rejected, w+" was already found")
 			continue
@@ -40,7 +42,7 @@ func Play(cur realm, words string) string {
 		scored++
 	}
 	if scored == 0 {
-		panic("nothing scored: " + joinOr(rejected, "no words given"))
+		panic("nothing scored: " + listed(rejected, "no words given"))
 	}
 
 	b.save(who, e)
@@ -49,16 +51,45 @@ func Play(cur realm, words string) string {
 	msg := ufmt.Sprintf("+%d point%s for %d word%s. Today: %d/%d, %s.",
 		gained, plural(gained), scored, plural(scored), e.Score, b.Puzzle.MaxScore, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name)
 	if len(rejected) > 0 {
-		msg += " Not scored: " + strings.Join(rejected, "; ") + "."
+		msg += " Not scored: " + listed(rejected, "") + "."
 	}
 	return msg
 }
 
-func isSeparator(r rune) bool { return r == ' ' || r == ',' }
+// maxWords caps one move, so a single call stays cheap and its reply short.
+const maxWords = 64
 
-func joinOr(parts []string, empty string) string {
+// maxListed caps how many refused words a reply names.
+const maxListed = 10
+
+// parseWords splits a move into distinct lowercase words. Any whitespace or
+// punctuation separates words, so pasted lists and sentences work. It panics
+// on a move longer than maxWords, before any state is read or written.
+func parseWords(s string) []string {
+	tokens := strings.FieldsFunc(strings.ToLower(s), isSeparator)
+	if len(tokens) > maxWords {
+		panic(ufmt.Sprintf("too many words: %d given, a move takes at most %d", len(tokens), maxWords))
+	}
+	seen := map[string]bool{}
+	var words []string
+	for _, w := range tokens {
+		if !seen[w] {
+			seen[w] = true
+			words = append(words, w)
+		}
+	}
+	return words
+}
+
+func isSeparator(r rune) bool { return unicode.IsSpace(r) || unicode.IsPunct(r) }
+
+// listed joins refusal reasons, naming at most maxListed of them.
+func listed(parts []string, empty string) string {
 	if len(parts) == 0 {
 		return empty
+	}
+	if len(parts) > maxListed {
+		return strings.Join(parts[:maxListed], "; ") + ufmt.Sprintf("; and %d more", len(parts)-maxListed)
 	}
 	return strings.Join(parts, "; ")
 }
