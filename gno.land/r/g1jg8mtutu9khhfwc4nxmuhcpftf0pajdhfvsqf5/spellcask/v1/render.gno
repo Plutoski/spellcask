@@ -9,6 +9,7 @@ import (
 	"gno.land/p/nt/ufmt/v0"
 
 	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/hive/v1"
+	"gno.land/r/sys/users"
 )
 
 const home = "/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/spellcask/v1"
@@ -32,10 +33,11 @@ func Render(path string) string {
 func renderToday() string {
 	day := today()
 	b := viewBoard(day)
-	out := ufmt.Sprintf("# Spellcask #%d\n\n%s\n\n", b.Puzzle.Number, hiveSVG(b.Puzzle))
-	out += ufmt.Sprintf("**%d words** (%d pangram%s) - max score **%d** - **%d players** today\n\n",
-		b.Puzzle.Words, b.Puzzle.Pangrams, plural(b.Puzzle.Pangrams), b.Puzzle.MaxScore, b.entries.Size())
-	out += "[Play](" + txlink.NewLink("Play").AddArgs("words", "").URL() + ") - [Rules](" + home + ":rules)\n\n"
+	out := ufmt.Sprintf("# Spellcask #%d\n\n*The barkeep has chalked today's letters on a fresh cask.*\n\n%s\n\n", b.Puzzle.Number, hiveSVG(b.Puzzle))
+	out += ufmt.Sprintf("**%s** (%s) - max score **%d** - **%s** today\n\n",
+		count(b.Puzzle.Words, "word"), count(b.Puzzle.Pangrams, "pangram"), b.Puzzle.MaxScore, count(b.entries.Size(), "player"))
+	out += "## [Play today's puzzle](" + txlink.NewLink("Play").AddArgs("words", "").URL() + ")\n\n"
+	out += "Type one or more words separated by spaces; Adena asks you to sign. [Rules](" + home + ":rules)\n\n"
 	return out + "## Top 10\n\n" + boardTable(b, 10)
 }
 
@@ -59,11 +61,11 @@ func renderPlayer(who address) string {
 	b := viewBoard(day)
 	e, p := b.entryOf(who), playerOf(who)
 	if e == nil {
-		return "# " + shortAddr(who) + "\n\nNo words found today yet. [Play](" + home + ")"
+		return "# " + nameOf(who) + "\n\nNo words found today yet. [Play](" + home + ")"
 	}
 	rank := hive.RankOf(e.Score, b.Puzzle.MaxScore)
-	out := ufmt.Sprintf("# %s\n\n**%d points** - %s - streak %d (best %d)\n\n",
-		shortAddr(who), e.Score, rank.Name, p.streakOn(day), p.BestStreak)
+	out := ufmt.Sprintf("# %s the %s\n\n**%s** - streak %d (best %d)\n\n",
+		nameOf(who), rank.Name, count(e.Score, "point"), p.streakOn(day), p.BestStreak)
 	out += "Words today: " + strings.Join(e.Words, ", ") + "\n\n"
 	return out + "Share: `" + shareLine(b, e, p.streakOn(day)) + "`"
 }
@@ -77,18 +79,25 @@ func renderDay(arg string) string {
 	if b == nil {
 		return ufmt.Sprintf("# Spellcask #%d\n\nNobody played this day.", n)
 	}
-	out := ufmt.Sprintf("# Spellcask #%d\n\n%d players - max score %d\n\n## Board\n\n", n, b.entries.Size(), b.Puzzle.MaxScore)
+	out := ufmt.Sprintf("# Spellcask #%d\n\n%s - max score %d\n\n## Board\n\n", n, count(b.entries.Size(), "player"), b.Puzzle.MaxScore)
 	out += boardTable(b, 10) + "\n## Pangram finders\n\n"
-	found := false
+	shown, more := 0, 0
 	b.entries.Iterate("", "", func(addr string, v any) bool {
 		if e := v.(*entry); e.Pangrams > 0 {
-			out += ufmt.Sprintf("- %s (%d)\n", shortAddr(address(addr)), e.Pangrams)
-			found = true
+			if shown == maxFinders {
+				more++
+				return false
+			}
+			out += ufmt.Sprintf("- %s (%d)\n", nameOf(address(addr)), e.Pangrams)
+			shown++
 		}
 		return false
 	})
-	if !found {
+	if shown == 0 {
 		out += "Nobody found one.\n"
+	}
+	if more > 0 {
+		out += ufmt.Sprintf("\nand %d more.\n", more)
 	}
 	return out
 }
@@ -99,6 +108,14 @@ func shareLine(b *dayBoard, e *entry, streak int) string {
 		b.Puzzle.Number, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name, e.Score, e.Pangrams, plural(e.Pangrams), streak)
 }
 
+// maxFinders caps the pangram list so a busy day stays cheap to render.
+const maxFinders = 20
+
+// count writes n with its noun, "1 player", "2 players".
+func count(n int, noun string) string {
+	return strconv.Itoa(n) + " " + noun + plural(n)
+}
+
 func plural(n int) string {
 	if n == 1 {
 		return ""
@@ -106,16 +123,37 @@ func plural(n int) string {
 	return "s"
 }
 
+// boardTable has three columns so it fits a phone. A diamond marks pangrams.
 func boardTable(b *dayBoard, n int) string {
 	if b.entries.Size() == 0 {
 		return "Nobody has scored yet. Be the first.\n"
 	}
-	out := "| # | Player | Score | Rank | Pangrams |\n|---|---|---|---|---|\n"
+	out := "| # | Player | Score |\n|---|---|---|\n"
+	legend := false
 	b.top(n, func(place int, who address, e *entry) {
-		out += ufmt.Sprintf("| %d | [%s](%s:player/%s) | %d | %s | %d |\n", place, shortAddr(who), home, who,
-			e.Score, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name, e.Pangrams)
+		mark := ""
+		if e.Pangrams > 0 {
+			mark, legend = " ◆", true
+			if e.Pangrams > 1 {
+				mark += strconv.Itoa(e.Pangrams)
+			}
+		}
+		out += ufmt.Sprintf("| %d | [%s](%s:player/%s) | %d · %s%s |\n", place, nameOf(who), home, who,
+			e.Score, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name, mark)
 	})
+	if legend {
+		out += "\n◆ found a pangram\n"
+	}
 	return out
+}
+
+// nameOf is the player's registered gno.land username, else the short address.
+// Callers resolve only the rows they show.
+func nameOf(a address) string {
+	if u := users.ResolveAddress(a); u != nil {
+		return u.Name()
+	}
+	return shortAddr(a)
 }
 
 func shortAddr(a address) string {
