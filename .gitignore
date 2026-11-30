@@ -33,3 +33,9 @@ gnokey-home/
 *.log
 /.audit/
 __pycache__/
+
+# Local media and hand-off files (keep out of the repo)
+*.patch
+*.mov
+*.mp4
+/Screen*

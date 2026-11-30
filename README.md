@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/spellcask-logo.jpg" alt="Spellcask: one hive a day, on Gno.land" width="640"></p>
+
 # Spellcask
 
 [![tests](https://github.com/Plutoski/spellcask/actions/workflows/test.yml/badge.svg)](https://github.com/Plutoski/spellcask/actions/workflows/test.yml)
@@ -7,16 +9,16 @@
 | | |
 |---|---|
 | ▶ **Play it live** (Onyx testnet) | https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4 |
-| Demo video | [Watch the 2-minute demo on YouTube](https://youtu.be/LLFI8Q6QGGE) |
+| Demo video | [Watch the 100-second demo on YouTube](https://youtu.be/LLFI8Q6QGGE) |
 | Network | Gno.land Onyx testnet (`onyx-1`), Gno v1.8.0-rc.1 |
 | Status | Live on testnet. Not on mainnet yet. No money at stake. |
 | Tests | `gno test ./...` and `gno lint` run in CI on every push |
 
 Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail).
 
-<img src="assets/spellcask-v4.png" alt="Spellcask main page: a hive of seven letters with the copper center letter, the day's counts, How to play and the Play link" width="320">
+<img src="assets/spellcask-v4.png" alt="Spellcask main page on Onyx: a hive of seven letters with the copper center letter, the day's counts and How to play" width="720">
 
-_The main page as the realm renders it (local preview at phone width)._
+_The live main page on the Onyx testnet, puzzle #1, as the realm renders it._
 
 ## Why
 
