@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deploy wordlist, hive and spellcask (all v1), in that order, under <keyname>'s address.
+# Deploy wordlist, hive and spellcask (wordlist and hive v1, spellcask v2), in that order, under <keyname>'s address.
 # Usage: tools/deploy.sh <keyname> <remote> <chainid>
 # Env:   GNOKEY_HOME (keyring dir), GNOKEY_PASSWORD (else gnokey prompts),
 #        POLL_SECS (default 10) and WAIT_SECS (default 300) tune the approval wait.
@@ -89,6 +89,6 @@ ensure() {
 
 ensure "p/$addr/wordlist/v1" 165000000 12500000
 ensure "p/$addr/hive/v1" 45000000 5000000
-ensure "r/$addr/spellcask/v1" 75000000 4200000
-echo "deployed: gno.land/r/$addr/spellcask/v1"
-echo "play at:  https://onyx.testnets.gno.land/r/$addr/spellcask/v1"
+ensure "r/$addr/spellcask/v2" 75000000 4200000
+echo "deployed: gno.land/r/$addr/spellcask/v2"
+echo "play at:  https://onyx.testnets.gno.land/r/$addr/spellcask/v2"
