@@ -35,14 +35,10 @@ func TestRenderToday(cur realm, t *testing.T) {
 		"# Spellcask #1",
 		"![Hive: center letter "+strings.ToUpper(string(p.Center)),
 		"data:image/svg+xml;base64,",
-		"*The barkeep has chalked today's letters on a fresh cask.*",
 		"**"+itoa(p.Words)+" words** ("+itoa(p.Pangrams)+" pangram"+plural(p.Pangrams)+") - max score **"+itoa(p.MaxScore)+"**",
 		"**2 players** today",
 		"## How to play",
-		"1. Find words of 4+ letters that use the center letter **"+strings.ToUpper(string(p.Center))+"** and only the hive letters. Letters can repeat.",
-		"2. Click **Play today's puzzle** below, type one or more words in the **words** box, separated by spaces, and press **Execute**.",
-		"3. Approve in Adena, then reload this page to see your score.",
-		"Scoring: 4 letters = 1 point, longer = 1 per letter. A pangram uses all seven letters (+7).",
+		"center letter **"+strings.ToUpper(string(p.Center))+"**", "up to 64 words",
 		"[ranks](/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:rules)",
 		"**New here?**", "(https://adena.app)", "(https://faucet.gno.land)", "Onyx testnet", "phones can follow along",
 		"## [Play today's puzzle](",
@@ -82,7 +78,7 @@ func TestRenderHiveSVGHighlightsCenter(t *testing.T) {
 	svg := string(raw)
 
 	uassert.Equal(t, 7, strings.Count(svg, "<polygon"))
-	uassert.Equal(t, 1, strings.Count(svg, `fill="#e8a33d"`), "exactly one highlighted cell")
+	uassert.Equal(t, 1, strings.Count(svg, `fill="#c8743a"`), "exactly one copper cell")
 	for _, l := range strings.ToUpper(p.Letters()) {
 		contains(t, svg, ">"+string(l)+"</text>")
 	}
@@ -373,4 +369,23 @@ func TestAnswerListMatchesThePrecomputedTotals(t *testing.T) {
 		uassert.Equal(t, p.Words, strings.Count(list, ", ")+1, "words on day "+itoa(day))
 		uassert.Equal(t, p.Pangrams*2, strings.Count(list, "**"), "pangrams on day "+itoa(day))
 	}
+}
+
+// The barkeep's line follows the board, and today's board credits the first
+// pangram finder without naming the pangram.
+func TestRenderBarkeepFollowsTheBoard(cur realm, t *testing.T) {
+	fresh()
+	four, _, pan := answers(t)
+	contains(t, Render(""), "*The barkeep has chalked today's letters on a fresh cask.*")
+
+	play(cur, alice, four.word)
+	play(cur, bob, four.word)
+	contains(t, Render(""), "*2 patrons at the bar and no pangram yet. The barkeep is smirking.*")
+
+	play(cur, carol, pan.word)
+	play(cur, alice, pan.word)
+	out := Render("")
+	contains(t, out, "*"+nameOf(carol)+" found a pangram first. Drinks on them!*",
+		"2 players found a pangram.", "- First to find a "+itoa(len(pan.word))+"-letter pangram: "+nameOf(carol))
+	uassert.False(t, strings.Contains(strings.ToLower(out), pan.word), "the pangram stays hidden today")
 }

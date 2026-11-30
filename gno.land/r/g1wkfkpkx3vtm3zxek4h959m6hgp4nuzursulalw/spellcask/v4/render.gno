@@ -41,24 +41,38 @@ func nav() string {
 func renderToday() string {
 	day := today()
 	p, b := hive.ForDay(day), viewBoard(day)
-	out := ufmt.Sprintf("# Spellcask #%d\n\n*The barkeep has chalked today's letters on a fresh cask.*\n\n%s\n\n", p.Number, hiveSVG(p))
+	out := ufmt.Sprintf("# Spellcask #%d\n\n*%s*\n\n%s\n\n", p.Number, barkeep(b), hiveSVG(p))
 	out += ufmt.Sprintf("**%s** (%s) - max score **%d** - **%s** today\n\n",
 		count(p.Words, "word"), count(p.Pangrams, "pangram"), p.MaxScore, count(b.players, "player"))
 	out += howToPlay(p)
 	out += "## [Play today's puzzle](" + playForm + ")\n\n"
 	out += "Words box, then **Execute**.\n\n"
 	out += "## Top 10\n\n" + boardTable(b, p)
+	if b.finders > 0 {
+		out += "\n" + finders(b, false)
+	}
 	if day > 0 {
 		out += ufmt.Sprintf("\n[Yesterday's answers](%s:day/%d)\n", home, day)
 	}
 	return out
 }
 
+// barkeep is the line over today's hive. It follows the board.
+func barkeep(b *dayBoard) string {
+	switch {
+	case b.players == 0:
+		return "The barkeep has chalked today's letters on a fresh cask."
+	case len(b.firsts) == 0:
+		return count(b.players, "patron") + " at the bar and no pangram yet. The barkeep is smirking."
+	}
+	return nameOf(b.firsts[0].who) + " found a pangram first. Drinks on them!"
+}
+
 // howToPlay is the on-page tutorial. It must stay short enough for a phone screen.
 func howToPlay(p hive.Puzzle) string {
 	return "## How to play\n\n" +
 		"1. Find words of 4+ letters that use the center letter **" + strings.ToUpper(string(p.Center)) + "** and only the hive letters. Letters can repeat.\n" +
-		"2. Click **Play today's puzzle** below, type one or more words in the **words** box, separated by spaces, and press **Execute**.\n" +
+		"2. Click **Play today's puzzle** below, type up to 64 words in the **words** box, separated by spaces, and press **Execute**.\n" +
 		"3. Approve in Adena, then reload this page to see your score.\n\n" +
 		"Scoring: 4 letters = 1 point, longer = 1 per letter. A pangram uses all seven letters (+7). See the [ranks](" + home + ":rules).\n\n" +
 		"**New here?** Install the [Adena](https://adena.app) extension in Chrome, switch it to the Onyx testnet and get free test GNOT at the [faucet](https://faucet.gno.land). Playing needs a computer; phones can follow along.\n\n"
@@ -297,6 +311,9 @@ func shortAddr(a address) string {
 	return s[:6] + "..." + s[len(s)-4:]
 }
 
+// centerFill is the copper of the center cell.
+const centerFill = "#c8743a"
+
 // hiveSVG draws the seven letters as hexagons, center letter highlighted.
 func hiveSVG(p hive.Puzzle) string {
 	cell := [7][2]int{{0, 0}, {72, 0}, {36, 62}, {-36, 62}, {-72, 0}, {-36, -62}, {36, -62}}
@@ -305,7 +322,7 @@ func hiveSVG(p hive.Puzzle) string {
 		x, y := 150+cell[i][0], 140+cell[i][1]
 		fill := "#f3e3c0"
 		if i == 0 {
-			fill = "#e8a33d"
+			fill = centerFill
 		}
 		c.Append(svg.NewPolygon(hexPoints(x, y), fill))
 		t := svg.NewText(x, y+10, string(l), "#3b2a1a")

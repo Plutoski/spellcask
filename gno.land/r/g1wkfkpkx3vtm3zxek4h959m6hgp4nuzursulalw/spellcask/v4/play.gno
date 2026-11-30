@@ -9,10 +9,10 @@ import (
 	"gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1"
 )
 
-// Play submits one or more words separated by spaces or commas for today's puzzle.
-// Valid new words are scored and kept. Invalid or repeated words are listed in the
-// returned message and do not abort the call. It panics only when no word scored,
-// so a wasted transaction is rolled back.
+// Play scores your words on today's puzzle. Type up to 64 words in the box,
+// separated by spaces, then press Execute and approve in your wallet. Words
+// that don't count are listed in the reply; if none count, the move is
+// refused and nothing is saved.
 func Play(cur realm, words string) string {
 	caller := cur.Previous()
 	// A realm calling Play would pool every player behind its one address.
