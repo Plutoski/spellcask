@@ -8,7 +8,7 @@ case $new in g1[0-9a-z]*) ;; *) echo "not a bech32 address: $new" >&2; exit 1 ;;
 cd "$(dirname "$0")/.."
 
 old=$(ls gno.land/p)
-[ "$(echo "$old" | wc -w)" = 1 ] || { echo "expected one address under gno.land/p" >&2; exit 1; }
+[ "$(echo "$old" | wc -w | tr -d " ")" = 1 ] || { echo "expected one address under gno.land/p" >&2; exit 1; }
 [ "$old" = "$new" ] && exit 0
 
 grep -rl --include='*.gno' --include='gnomod.toml' "$old" gno.land |
