@@ -154,6 +154,6 @@ tools/seedcache.py              seeds gno's module cache for offline tests and C
 
 - Word list: [`popular.txt`](https://github.com/dolph/dictionary) by Dolph Mathews, the common words found in both the public-domain ENABLE list and Wiktionary's word frequency lists. Filtered to words of 4+ letters with no S and at most seven distinct letters.
 - Scoring follows the familiar daily-bee rules: 4 letters = 1 point, longer words 1 point per letter, pangrams +7.
-- Built by AJ ([@Plutoski](https://github.com/Plutoski)) with Claude.
+- Built by AJ ([@Plutoski](https://github.com/Plutoski)).
 
 MIT licensed. See [LICENSE](LICENSE).
