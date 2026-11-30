@@ -134,3 +134,8 @@ func TestRenderUnknownPath(t *testing.T) {
 }
 
 func itoa(n int) string { return ufmt.Sprintf("%d", n) }
+
+func TestRenderLinksStayOnV1(t *testing.T) {
+	fresh()
+	contains(t, Render(""), "/spellcask/v1$help&func=Play", "/spellcask/v1:rules")
+}

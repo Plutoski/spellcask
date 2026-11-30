@@ -11,7 +11,7 @@ import (
 	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/hive/v1"
 )
 
-const home = "/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/spellcask"
+const home = "/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/spellcask/v1"
 
 // Render serves "" (today), "player/<addr>", "day/<puzzle number>" and "rules".
 func Render(path string) string {
