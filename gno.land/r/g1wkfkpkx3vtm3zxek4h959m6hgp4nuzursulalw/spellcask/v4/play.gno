@@ -68,13 +68,21 @@ func Play(cur realm, words string) string {
 // maxWords caps one move, so a single call stays cheap and its reply short.
 const maxWords = 64
 
+// maxBytes caps the text of one move. Splitting costs about 88k gas per byte,
+// so the word cap alone would still let a long text burn gas before it is
+// refused. 64 of the longest words (15 letters) with separators fit in half.
+const maxBytes = 2048
+
 // maxListed caps how many refused words a reply names.
 const maxListed = 10
 
 // parseWords splits a move into distinct lowercase words. Any whitespace or
 // punctuation separates words, so pasted lists and sentences work. It panics
-// on a move longer than maxWords, before any state is read or written.
+// on a move longer than maxBytes or maxWords, before any state is read or written.
 func parseWords(s string) []string {
+	if len(s) > maxBytes {
+		panic(ufmt.Sprintf("move too long: %d bytes, a move takes at most %d", len(s), maxBytes))
+	}
 	tokens := strings.FieldsFunc(strings.ToLower(s), isSeparator)
 	if len(tokens) > maxWords {
 		panic(ufmt.Sprintf("too many words: %d given, a move takes at most %d", len(tokens), maxWords))

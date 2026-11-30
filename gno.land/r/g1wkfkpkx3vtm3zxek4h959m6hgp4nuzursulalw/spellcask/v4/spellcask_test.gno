@@ -125,6 +125,18 @@ func TestPlayRefusesMoreThan64Words(cur realm, t *testing.T) {
 	uassert.Equal(t, 0, players.Size(), "no player stored")
 }
 
+func TestPlayRefusesAMoveOver2048Bytes(cur realm, t *testing.T) {
+	fresh()
+	four, _, _ := answers(t)
+	padded := four.word + strings.Repeat(" ", maxBytes-len(four.word))
+
+	uassert.True(t, strings.HasPrefix(play(cur, alice, padded), "+1 point"), "2048 bytes is a legal move")
+	uassert.AbortsContains(t, cur, "move too long: 2049 bytes, a move takes at most 2048", func() {
+		play(cur, bob, padded+" ")
+	})
+	uassert.True(t, entryToday(bob) == nil, "nothing stored for bob")
+}
+
 func TestPlayNamesAtMostTenRefusedWords(cur realm, t *testing.T) {
 	fresh()
 	four, _, _ := answers(t)
