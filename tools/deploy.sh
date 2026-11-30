@@ -11,7 +11,7 @@
 # approver typechecks it and sends MsgEnablePackage. A parked package is not served
 # by vm/qfile. If it is not live after WAIT_SECS, the script says which one is parked
 # and exits 1; rerun it later and it carries on from that package.
-# Gas wanted is the measured gas used (docs/design.md) times 1.5. The gas fee is
+# Gas wanted is the measured gas used (see README, Measured costs) times 1.5. The gas fee is
 # 2 ugnot per 1000 gas wanted (Onyx's floor is 1). max-deposit is the measured storage
 # fee times 1.5.
 #

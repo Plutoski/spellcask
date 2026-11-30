@@ -1,3 +1,35 @@
+# Local planning notes and scratch scripts (kept on disk, never committed)
+/docs/
+/tools/analyze.py
+/notes/
+*.plan.md
+TODO.md
+
+# Secrets and wallet material
+.env
+.env.*
+*.key
+*.pem
+*.mnemonic
+*.armor
+keys/
+gnokey-home/
+.gnokey/
+
+# gnokey transaction files
+*.tx
+
+# Git bundles and archives passed around by hand
+*.bundle
+*.zip
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs and caches
 *.log
 /.audit/
 __pycache__/

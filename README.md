@@ -73,7 +73,7 @@ From the real deploy to Onyx on 2026-11-30, as reported by `gnokey`:
 | `Play`, first move of the day (local gnodev) | about 14,000,000 | about 8.9 KB |
 | `Play`, a later move (local gnodev) | about 14,900,000 | about 100 bytes |
 
-A single word lookup costs about 230,000 gas. Full tables are in [docs/design.md](docs/design.md).
+A single word lookup costs about 230,000 gas.
 
 ## Real vs simplified
 
@@ -106,7 +106,7 @@ gno test ./...
 gno lint ./...
 ```
 
-To deploy under your own address: `sh tools/deploy.sh <gnokey key name> https://rpc.onyx.testnets.gno.land:443 onyx-1`. The script rewrites package paths to the key's address, skips packages that are already live, and waits for Onyx's package approval. A step-by-step guide for macOS is in [docs/deploy-mac.md](docs/deploy-mac.md).
+To deploy under your own address: `sh tools/deploy.sh <gnokey key name> https://rpc.onyx.testnets.gno.land:443 onyx-1`. The script rewrites package paths to the key's address, skips packages that are already live, and waits for Onyx's package approval.
 
 ## Project layout
 
@@ -117,7 +117,6 @@ gno.land/r/<addr>/spellcask/v3  the game realm
 tools/gen.py                    generates words.gno and schedule.gno
 tools/deploy.sh                 idempotent deploy to any Gno chain
 tools/setaddr.sh                rewrites package paths to a deployer address
-docs/design.md                  design, measurements and every accepted change
 ```
 
 ## Credits
