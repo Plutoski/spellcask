@@ -36,7 +36,7 @@ func renderToday() string {
 	out += ufmt.Sprintf("**%s** (%s) - max score **%d** - **%s** today\n\n",
 		count(b.Puzzle.Words, "word"), count(b.Puzzle.Pangrams, "pangram"), b.Puzzle.MaxScore, count(b.entries.Size(), "player"))
 	out += "## [Play today's puzzle](" + home + "$help#func-Play)\n\n"
-	out += "Type your words in the **words** box, separated by spaces, then press **Execute**. Adena asks you to sign. [Rules](" + home + ":rules)\n\n"
+	out += "Type your words in the **words** box, separated by spaces, then press **Execute** at the top of the Play card. Adena asks you to sign. Playing needs Chrome with the Adena extension on a computer; phones can follow along. [Rules](" + home + ":rules)\n\n"
 	return out + "## Top 10\n\n" + boardTable(b, 10)
 }
 

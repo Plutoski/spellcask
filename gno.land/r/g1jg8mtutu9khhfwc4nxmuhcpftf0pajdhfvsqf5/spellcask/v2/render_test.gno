@@ -40,7 +40,7 @@ func TestRenderToday(cur realm, t *testing.T) {
 		"**2 players** today",
 		"## [Play today's puzzle](",
 		"/spellcask/v2$help#func-Play",
-		"Type your words in the **words** box, separated by spaces, then press **Execute**. Adena asks you to sign.",
+		"Type your words in the **words** box, separated by spaces, then press **Execute** at the top of the Play card. Adena asks you to sign. Playing needs Chrome with the Adena extension on a computer; phones can follow along.",
 		"## Top 10",
 		"| # | Player | Score |",
 		"| 1 | ["+shortAddr(alice)+"]",
