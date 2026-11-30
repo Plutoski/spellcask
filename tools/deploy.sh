@@ -89,6 +89,6 @@ ensure() {
 
 ensure "p/$addr/wordlist/v1" 165000000 12500000
 ensure "p/$addr/hive/v1" 45000000 5000000
-ensure "r/$addr/spellcask/v1" 60000000 4000000
+ensure "r/$addr/spellcask/v1" 75000000 4200000
 echo "deployed: gno.land/r/$addr/spellcask/v1"
 echo "play at:  https://onyx.testnets.gno.land/r/$addr/spellcask/v1"
