@@ -35,16 +35,27 @@ func renderToday() string {
 	out := ufmt.Sprintf("# Spellcask #%d\n\n*The barkeep has chalked today's letters on a fresh cask.*\n\n%s\n\n", b.Puzzle.Number, hiveSVG(b.Puzzle))
 	out += ufmt.Sprintf("**%s** (%s) - max score **%d** - **%s** today\n\n",
 		count(b.Puzzle.Words, "word"), count(b.Puzzle.Pangrams, "pangram"), b.Puzzle.MaxScore, count(b.entries.Size(), "player"))
+	out += howToPlay(b.Puzzle)
 	out += "## [Play today's puzzle](" + home + "$help#func-Play)\n\n"
-	out += "Type your words in the **words** box, separated by spaces, then press **Execute** at the top of the Play card. Adena asks you to sign. Playing needs Chrome with the Adena extension on a computer; phones can follow along. [Rules](" + home + ":rules)\n\n"
+	out += "Words box, then **Execute**.\n\n"
 	return out + "## Top 10\n\n" + boardTable(b, 10)
 }
 
+// howToPlay is the on-page tutorial. It must stay short enough for a phone screen.
+func howToPlay(p hive.Puzzle) string {
+	return "## How to play\n\n" +
+		"1. Find words of 4+ letters that use the center letter **" + strings.ToUpper(string(p.Center)) + "** and only the hive letters. Letters can repeat.\n" +
+		"2. Click **Play today's puzzle** below, type one or more words in the **words** box, separated by spaces, and press **Execute**.\n" +
+		"3. Approve in Adena, then reload this page to see your score.\n\n" +
+		"Scoring: 4 letters = 1 point, longer = 1 per letter. A pangram uses all seven letters (+7). See the [ranks](" + home + ":rules).\n\n" +
+		"**New here?** Install the [Adena](https://adena.app) extension in Chrome, switch it to the Onyx testnet and get free test GNOT at the [faucet](https://faucet.gno.land). Playing needs a computer; phones can follow along.\n\n"
+}
+
 func renderRules() string {
-	out := "# Spellcask rules\n\nFind words of four letters or more that use the center letter and only the seven letters in the hive. " +
-		"Letters can repeat. There is no letter S.\n\n" +
+	out := "# Spellcask rules\n\nThe steps to play are under **How to play** on [today's page](" + home + "). There is no letter S.\n\n" +
 		"- 4 letters: 1 point. Longer words: 1 point per letter.\n" +
 		"- A pangram uses all seven letters and earns 7 extra points.\n" +
+		"- A word counts once per player per day.\n" +
 		"- One puzzle a day (UTC). Play on consecutive days to build a streak.\n\n## Ranks\n\n"
 	for _, r := range hive.Ranks() {
 		out += ufmt.Sprintf("- %s: %d%% of the max score\n", r.Name, r.MinPercent)

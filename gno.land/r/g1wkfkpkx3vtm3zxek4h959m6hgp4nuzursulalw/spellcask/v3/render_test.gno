@@ -38,9 +38,16 @@ func TestRenderToday(cur realm, t *testing.T) {
 		"*The barkeep has chalked today's letters on a fresh cask.*",
 		"**"+itoa(p.Words)+" words** ("+itoa(p.Pangrams)+" pangram"+plural(p.Pangrams)+") - max score **"+itoa(p.MaxScore)+"**",
 		"**2 players** today",
+		"## How to play",
+		"1. Find words of 4+ letters that use the center letter **"+strings.ToUpper(string(p.Center))+"** and only the hive letters. Letters can repeat.",
+		"2. Click **Play today's puzzle** below, type one or more words in the **words** box, separated by spaces, and press **Execute**.",
+		"3. Approve in Adena, then reload this page to see your score.",
+		"Scoring: 4 letters = 1 point, longer = 1 per letter. A pangram uses all seven letters (+7).",
+		"[ranks](/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v3:rules)",
+		"**New here?**", "(https://adena.app)", "(https://faucet.gno.land)", "Onyx testnet", "phones can follow along",
 		"## [Play today's puzzle](",
 		"/spellcask/v3$help#func-Play",
-		"Type your words in the **words** box, separated by spaces, then press **Execute** at the top of the Play card. Adena asks you to sign. Playing needs Chrome with the Adena extension on a computer; phones can follow along.",
+		"Words box, then **Execute**.",
 		"## Top 10",
 		"| # | Player | Score |",
 		"| 1 | ["+shortAddr(alice)+"]",
@@ -48,9 +55,14 @@ func TestRenderToday(cur realm, t *testing.T) {
 		"| 6 · ", "| 1 · ", // score then rank
 	)
 	uassert.False(t, strings.Contains(out, "Pangrams |"), "no pangram column")
+	uassert.True(t, strings.Index(out, shortHive(p)) < strings.Index(out, "**2 players** today"), "hive before stats")
+	uassert.True(t, strings.Index(out, "**2 players** today") < strings.Index(out, "## How to play"), "stats before tutorial")
+	uassert.True(t, strings.Index(out, "## How to play") < strings.Index(out, "## [Play today's puzzle]"), "tutorial before the play link")
 	uassert.True(t, strings.Index(out, "## [Play today's puzzle]") < strings.Index(out, "## Top 10"), "play comes before the board")
 	uassert.True(t, strings.Index(out, shortAddr(alice)) < strings.Index(out, shortAddr(bob)), "alice leads bob")
 }
+
+func shortHive(p hive.Puzzle) string { return "![Hive: center letter" }
 
 func TestRenderTodayEmptyBoard(t *testing.T) {
 	fresh()
@@ -134,7 +146,7 @@ func TestRenderPastDayWithoutPangrams(cur realm, t *testing.T) {
 
 func TestRenderRules(t *testing.T) {
 	out := Render("rules")
-	contains(t, out, "# Spellcask rules", "7 extra points", "- Stranger: 0%", "- Cask Master: 100%")
+	contains(t, out, "# Spellcask rules", "**How to play**", "7 extra points", "- Stranger: 0%", "- Cask Master: 100%")
 }
 
 func TestRenderUnknownPath(t *testing.T) {
