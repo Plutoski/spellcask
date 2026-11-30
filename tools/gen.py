@@ -2,7 +2,7 @@
 """Generate words.gno and schedule.gno from data/popular.txt.
 
 Deterministic (fixed seed) and rerunnable:  python3 tools/gen.py
-Writes into gno.land/p/<addr>/{wordlist,hive}, wherever setaddr.sh left them.
+Writes into gno.land/p/<addr>/{wordlist,hive}/v1, wherever setaddr.sh left them.
 """
 import glob, itertools, os, random, re, sys
 from collections import defaultdict
@@ -17,9 +17,9 @@ def points(w):
 
 
 def pkgdir(name):
-    hits = glob.glob(os.path.join(ROOT, "gno.land", "p", "*", name))
+    hits = glob.glob(os.path.join(ROOT, "gno.land", "p", "*", name, "v1"))
     if len(hits) != 1:
-        sys.exit(f"want exactly one gno.land/p/*/{name}, found {hits}")
+        sys.exit(f"want exactly one gno.land/p/*/{name}/v1, found {hits}")
     return hits[0]
 
 

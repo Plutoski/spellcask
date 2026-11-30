@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/wordlist"
+	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/wordlist/v1"
 )
 
 // MinLen is the shortest accepted word.
