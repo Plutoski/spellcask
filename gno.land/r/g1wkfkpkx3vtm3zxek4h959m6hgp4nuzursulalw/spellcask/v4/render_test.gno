@@ -114,9 +114,9 @@ func TestRenderShareLineCountsPangrams(cur realm, t *testing.T) {
 	fresh()
 	_, _, pan := answers(t)
 	play(cur, alice, pan.word)
-	e := todayBoard().entryOf(alice)
-	line := shareLine(todayBoard(), e, 1)
-	uassert.Equal(t, "Spellcask #1 · "+hive.RankOf(e.Score, hive.ForDay(0).MaxScore).Name+" · "+itoa(e.Score)+" pts · 1 pangram · streak 1", line)
+	e := entryToday(alice)
+	line := shareLine(hive.ForDay(0), e, 1)
+	uassert.Equal(t, "Spellcask #1 · "+hive.RankOf(e.score, hive.ForDay(0).MaxScore).Name+" · "+itoa(e.score)+" pts · 1 pangram · streak 1", line)
 	uassert.False(t, strings.Contains(line, pan.word), "share line hides words")
 }
 
@@ -129,9 +129,7 @@ func TestRenderPastDay(cur realm, t *testing.T) {
 
 	out := Render("day/1")
 
-	contains(t, out, "# Spellcask #1", "2 players", "## Board", "## Pangram finders",
-		"- "+shortAddr(alice)+" (1)")
-	uassert.False(t, strings.Contains(out, "- "+shortAddr(bob)), "bob found no pangram")
+	contains(t, out, "# Spellcask #1", "2 players", "## Board", "## Pangram finders", "1 player found a pangram.")
 	contains(t, Render("day/2"), "Nobody played this day")
 	contains(t, Render("day/x"), "Use day/<puzzle number>")
 	contains(t, Render("day/0"), "Use day/<puzzle number>")
@@ -191,9 +189,9 @@ func TestBoardTableIsThreeColumnsWithPangramMark(cur realm, t *testing.T) {
 	play(cur, alice, pan.word)
 	play(cur, bob, four.word)
 
-	out := boardTable(todayBoard(), 10)
+	out := boardTable(viewBoard(0), hive.ForDay(0))
 
-	rankA := hive.RankOf(todayBoard().entryOf(alice).Score, hive.ForDay(0).MaxScore).Name
+	rankA := hive.RankOf(scoreOf(alice), hive.ForDay(0).MaxScore).Name
 	contains(t, out, "| # | Player | Score |", "|---|---|---|",
 		" | "+itoa(len(pan.word)+7)+" · "+rankA+" ◆ |", "◆ found a pangram")
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
@@ -203,7 +201,7 @@ func TestBoardTableIsThreeColumnsWithPangramMark(cur realm, t *testing.T) {
 	}
 	fresh()
 	play(cur, bob, four.word)
-	uassert.False(t, strings.Contains(boardTable(todayBoard(), 10), "◆"), "no mark or legend without a pangram")
+	uassert.False(t, strings.Contains(boardTable(viewBoard(0), hive.ForDay(0)), "◆"), "no mark or legend without a pangram")
 }
 
 // register seeds a username the way genesis does, through the sys/users init controller.
@@ -230,21 +228,19 @@ func TestRenderShowsRegisteredUsernames(cur realm, t *testing.T) {
 	contains(t, Render("player/"+bob.String()), "# "+shortAddr(bob)+" the ")
 
 	nextDay()
-	contains(t, Render("day/1"), "- alicia (1)", "| 1 | [alicia](")
+	contains(t, Render("day/1"), "| 1 | [alicia](")
 	uassert.Equal(t, "alicia", nameOf(alice))
 	uassert.Equal(t, shortAddr(carol), nameOf(carol))
 }
 
-func TestRenderPangramFindersAreCapped(cur realm, t *testing.T) {
+func TestRenderDayCountsPangramFinders(cur realm, t *testing.T) {
 	fresh()
 	_, _, pan := answers(t)
-	for i := 0; i < maxFinders+3; i++ {
+	for i := 0; i < 23; i++ {
 		play(cur, testutils.TestAddress("p"+itoa(i)), pan.word)
 	}
 	nextDay()
-	out := Render("day/1")
-	uassert.Equal(t, maxFinders, strings.Count(out, "\n- "), "list stops at the cap")
-	contains(t, out, "and 3 more.")
+	contains(t, Render("day/1"), "23 players found a pangram.")
 }
 
 func TestRenderTavernVoiceOnPlayerPage(cur realm, t *testing.T) {

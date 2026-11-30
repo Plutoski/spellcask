@@ -23,27 +23,30 @@ func Play(cur realm, words string) string {
 	who := caller.Address()
 	moves := parseWords(words)
 	day := today()
-	b := boardFor(day)
+	puzzle := hive.ForDay(day)
 
-	e := b.entryOf(who)
-	firstToday := e == nil
-	if firstToday {
-		e = &entry{}
+	// Work on a copy, so a move that scores nothing leaves no trace.
+	before := entryOf(who, day)
+	var e entry
+	if before != nil {
+		e = *before
 	}
-
 	gained, scored := 0, 0
-	var rejected []string
+	var rejected, pangrams []string
 	for _, w := range moves {
-		if e.found(w) {
+		if e.has(w) {
 			rejected = append(rejected, w+" was already found")
 			continue
 		}
-		points, pangram, err := hive.Check(b.Puzzle, w)
+		points, pangram, err := hive.Check(puzzle, w)
 		if err != nil {
 			rejected = append(rejected, w+" "+err.Error())
 			continue
 		}
 		e.add(w, points, pangram)
+		if pangram {
+			pangrams = append(pangrams, w)
+		}
 		gained += points
 		scored++
 	}
@@ -51,11 +54,11 @@ func Play(cur realm, words string) string {
 		panic("nothing scored: " + listed(rejected, "no words given"))
 	}
 
-	b.save(who, e)
-	playedOn(who, day, gained, firstToday)
+	record(who, day, e, pangrams)
 
-	msg := ufmt.Sprintf("+%d point%s for %d word%s. Today: %d/%d, %s.",
-		gained, plural(gained), scored, plural(scored), e.Score, b.Puzzle.MaxScore, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name)
+	msg := ufmt.Sprintf("+%d point%s for %d word%s. Today: %d of %d words, %d/%d points, %s.",
+		gained, plural(gained), scored, plural(scored), e.count(), puzzle.Words, e.score, puzzle.MaxScore,
+		hive.RankOf(e.score, puzzle.MaxScore).Name)
 	if len(rejected) > 0 {
 		msg += " Not scored: " + listed(rejected, "") + "."
 	}

@@ -66,17 +66,29 @@ func answers(t *testing.T) (four, five, pangram answer) {
 	return
 }
 
+// entryToday reads who's entry for today without writing anything.
+func entryToday(who address) *entry {
+	return entryOf(who, today())
+}
+
+func scoreOf(who address) int {
+	if e := entryToday(who); e != nil {
+		return e.score
+	}
+	return 0
+}
+
 func TestPlayScoresValidWordsAndListsTheRest(cur realm, t *testing.T) {
 	fresh()
 	four, five, _ := answers(t)
 
 	msg := play(cur, alice, strings.ToUpper(four.word)+", "+five.word+" qqqq")
 
-	uassert.Equal(t, 6, todayBoard().entryOf(alice).Score)
-	for _, want := range []string{"+6 points for 2 words.", "qqqq uses a letter"} {
+	uassert.Equal(t, 6, scoreOf(alice))
+	p := hive.ForDay(0)
+	for _, want := range []string{"+6 points for 2 words.", ufmt.Sprintf("Today: 2 of %d words, 6/%d points", p.Words, p.MaxScore), "qqqq uses a letter"} {
 		uassert.True(t, strings.Contains(msg, want), "message "+msg+" lacks "+want)
 	}
-	uassert.Equal(t, 2, len(todayBoard().entryOf(alice).Words))
 }
 
 func TestPlaySplitsOnAnyWhitespaceOrPunctuation(cur realm, t *testing.T) {
@@ -132,11 +144,11 @@ func TestPlayPangramBonus(cur realm, t *testing.T) {
 	fresh()
 	_, _, pan := answers(t)
 
-	play(cur, alice, pan.word)
+	msg := play(cur, alice, pan.word)
 
-	e := todayBoard().entryOf(alice)
-	uassert.Equal(t, pan.points, e.Score)
-	uassert.Equal(t, 1, e.Pangrams)
+	uassert.Equal(t, pan.points, scoreOf(alice))
+	uassert.True(t, strings.HasPrefix(msg, ufmt.Sprintf("+%d points for 1 word.", pan.points)), msg)
+	contains(t, Render("player/"+alice.String()), "1 pangram")
 }
 
 func TestPlayRejectsRepeatsAcrossCalls(cur realm, t *testing.T) {
@@ -145,20 +157,29 @@ func TestPlayRejectsRepeatsAcrossCalls(cur realm, t *testing.T) {
 	play(cur, alice, four.word)
 
 	msg := play(cur, alice, four.word+" "+five.word)
-	uassert.Equal(t, 6, todayBoard().entryOf(alice).Score)
+	uassert.Equal(t, 6, scoreOf(alice))
 	uassert.True(t, strings.Contains(msg, "+5 points for 1 word."), msg)
+	uassert.True(t, strings.Contains(msg, four.word+" was already found"), msg)
 
 	uassert.AbortsContains(t, cur, "already found", func() { play(cur, alice, four.word) })
-	uassert.Equal(t, 6, todayBoard().entryOf(alice).Score)
+	uassert.Equal(t, 6, scoreOf(alice))
 }
 
-func TestPlayPanicsWhenNothingScores(cur realm, t *testing.T) {
+// A refused move must leave nothing behind: no board, no player, no entry.
+func TestPlayThatScoresNothingStoresNothing(cur realm, t *testing.T) {
 	fresh()
 	for _, in := range []string{"", " , ", "abc", "qqqq"} {
 		uassert.AbortsContains(t, cur, "nothing scored", func() { play(cur, alice, in) })
 	}
-	uassert.Equal(t, 0, players.Size())
-	uassert.Equal(t, 0, todayBoard().entries.Size())
+	uassert.Equal(t, 0, days.Size(), "no day board")
+	uassert.Equal(t, 0, players.Size(), "no player")
+
+	four, _, _ := answers(t)
+	play(cur, bob, four.word)
+	uassert.AbortsContains(t, cur, "nothing scored", func() { play(cur, alice, "qqqq") })
+	uassert.Equal(t, 1, players.Size(), "only bob is a player")
+	uassert.True(t, entryToday(alice) == nil, "alice has no entry")
+	contains(t, Render(""), "**1 player** today")
 }
 
 func TestPlayersAreScoredSeparately(cur realm, t *testing.T) {
@@ -167,20 +188,16 @@ func TestPlayersAreScoredSeparately(cur realm, t *testing.T) {
 	play(cur, alice, four.word)
 	play(cur, bob, four.word+" "+five.word)
 
-	uassert.Equal(t, 1, todayBoard().entryOf(alice).Score)
-	uassert.Equal(t, 6, todayBoard().entryOf(bob).Score)
+	uassert.Equal(t, 1, scoreOf(alice))
+	uassert.Equal(t, 6, scoreOf(bob))
 }
 
 func TestStreak(cur realm, t *testing.T) {
 	fresh()
-	streak := func() (int, int) {
-		p := playerOf(alice)
-		return p.streakOn(today()), p.BestStreak
-	}
 	check := func(wantStreak, wantBest int) {
-		got, best := streak()
-		uassert.Equal(t, wantStreak, got)
-		uassert.Equal(t, wantBest, best)
+		p := playerOf(alice)
+		uassert.Equal(t, wantStreak, p.streakOn(today()))
+		uassert.Equal(t, wantBest, p.best)
 	}
 	playToday := func() string {
 		four, five, _ := answers(t)
@@ -205,49 +222,77 @@ func TestStreak(cur realm, t *testing.T) {
 	uassert.Equal(t, 0, playerOf(alice).streakOn(today()), "lapsed streak shows as 0")
 	playToday()
 	check(1, 3)
-	uassert.Equal(t, 4, playerOf(alice).DaysPlayed)
+	uassert.Equal(t, 4, playerOf(alice).played)
+}
+
+// A player whose first play is on puzzle #2 starts at streak 1, not 2.
+func TestStreakOfANewPlayerAfterLaunchDay(cur realm, t *testing.T) {
+	fresh()
+	nextDay()
+	four, _, _ := answers(t)
+	play(cur, alice, four.word)
+	uassert.Equal(t, 1, playerOf(alice).streakOn(today()))
 }
 
 func TestLeaderboardOrder(cur realm, t *testing.T) {
 	fresh()
 	four, five, pan := answers(t)
-	play(cur, alice, four.word)             // 1
-	play(cur, bob, five.word)               // 5
-	play(cur, carol, four.word)             // 1, after alice
-	play(cur, carol, five.word)             // 6, takes the lead
+	play(cur, alice, four.word)               // 1
+	play(cur, bob, five.word)                 // 5
+	play(cur, carol, four.word)               // 1, after alice
+	play(cur, carol, five.word)               // 6, takes the lead
 	play(cur, alice, five.word+" "+four.word) // 5 + 1 + 0 -> 6, ties carol but later
 
-	var order []address
-	var scores []int
-	todayBoard().top(10, func(_ int, who address, e *entry) {
-		order = append(order, who)
-		scores = append(scores, e.Score)
-	})
-	uassert.Equal(t, 3, len(order))
-	uassert.True(t, order[0] == carol && order[1] == alice && order[2] == bob, "order carol, alice, bob")
-	uassert.Equal(t, 6, scores[0])
-	uassert.Equal(t, 6, scores[1])
-	uassert.Equal(t, 5, scores[2])
+	uassert.Equal(t, "carol 6 1, alice 6 1, bob 5 3", standings())
 
 	play(cur, bob, pan.word)
-	var first address
-	todayBoard().top(1, func(_ int, who address, _ *entry) { first = who })
-	uassert.True(t, first == bob, "a pangram takes the lead")
+	uassert.True(t, strings.HasPrefix(standings(), "bob "), "a pangram takes the lead")
 }
 
-func todayBoard() *dayBoard {
-	b := boardOf(today())
-	if b == nil {
-		b = boardFor(today())
+func TestTiedScoresShareAPlace(cur realm, t *testing.T) {
+	fresh()
+	four, five, _ := answers(t)
+	play(cur, alice, four.word)
+	play(cur, bob, five.word)
+	play(cur, carol, four.word)
+
+	uassert.Equal(t, "bob 5 1, alice 1 2, carol 1 2", standings())
+	out := Render("")
+	contains(t, out, "| 1 | ["+nameOf(bob), "| 2 | ["+nameOf(alice), "| 2 | ["+nameOf(carol))
+}
+
+// The board keeps the true top 10 as players overtake one another.
+func TestBoardKeepsTheTopTen(cur realm, t *testing.T) {
+	fresh()
+	four, five, pan := answers(t)
+	for i := 0; i < 12; i++ {
+		play(cur, testutils.TestAddress("p"+itoa(i)), four.word) // 12 players on 1 point
 	}
-	return b
+	late := testutils.TestAddress("p11")
+	uassert.False(t, strings.Contains(Render(""), shortAddr(late)), "the 12th arrival is off the board")
+
+	play(cur, late, five.word+" "+pan.word)
+	out := Render("")
+	contains(t, out, "| 1 | ["+shortAddr(late))
+	uassert.Equal(t, 10, strings.Count(out, ":player/"), "still ten rows")
+	uassert.False(t, strings.Contains(out, shortAddr(testutils.TestAddress("p9"))), "p9 dropped off")
+}
+
+// standings lists today's board rows as "name score place".
+func standings() string {
+	names := map[address]string{alice: "alice", bob: "bob", carol: "carol"}
+	var rows []string
+	viewBoard(today()).rows(func(place int, r row) {
+		rows = append(rows, ufmt.Sprintf("%s %d %d", names[r.who], r.score, place))
+	})
+	return strings.Join(rows, ", ")
 }
 
 func TestPlayMessageSingular(cur realm, t *testing.T) {
 	fresh()
 	four, _, _ := answers(t)
 	msg := play(cur, alice, four.word)
-	uassert.True(t, strings.HasPrefix(msg, "+1 point for 1 word. Today: 1/"), msg)
+	uassert.True(t, strings.HasPrefix(msg, "+1 point for 1 word. Today: 1 of "), msg)
 }
 
 func TestPlayRefusesCallsFromAnotherRealm(cur realm, t *testing.T) {
@@ -266,5 +311,5 @@ func TestPlayCreditsTheSignerOfAMsgRun(cur realm, t *testing.T) {
 
 	Play(cross(cur), four.word)
 
-	uassert.Equal(t, 1, todayBoard().entryOf(alice).Score)
+	uassert.Equal(t, 1, scoreOf(alice))
 }

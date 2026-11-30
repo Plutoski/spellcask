@@ -31,14 +31,14 @@ func Render(path string) string {
 
 func renderToday() string {
 	day := today()
-	b := viewBoard(day)
-	out := ufmt.Sprintf("# Spellcask #%d\n\n*The barkeep has chalked today's letters on a fresh cask.*\n\n%s\n\n", b.Puzzle.Number, hiveSVG(b.Puzzle))
+	p, b := hive.ForDay(day), viewBoard(day)
+	out := ufmt.Sprintf("# Spellcask #%d\n\n*The barkeep has chalked today's letters on a fresh cask.*\n\n%s\n\n", p.Number, hiveSVG(p))
 	out += ufmt.Sprintf("**%s** (%s) - max score **%d** - **%s** today\n\n",
-		count(b.Puzzle.Words, "word"), count(b.Puzzle.Pangrams, "pangram"), b.Puzzle.MaxScore, count(b.entries.Size(), "player"))
-	out += howToPlay(b.Puzzle)
+		count(p.Words, "word"), count(p.Pangrams, "pangram"), p.MaxScore, count(b.players, "player"))
+	out += howToPlay(p)
 	out += "## [Play today's puzzle](" + home + "$help#func-Play)\n\n"
 	out += "Words box, then **Execute**.\n\n"
-	return out + "## Top 10\n\n" + boardTable(b, 10)
+	return out + "## Top 10\n\n" + boardTable(b, p)
 }
 
 // howToPlay is the on-page tutorial. It must stay short enough for a phone screen.
@@ -68,16 +68,16 @@ func renderPlayer(who address) string {
 		return "# Unknown player\n\nThat is not a valid address."
 	}
 	day := today()
-	b := viewBoard(day)
-	e, p := b.entryOf(who), playerOf(who)
+	puzzle := hive.ForDay(day)
+	e, p := entryOf(who, day), playerOf(who)
 	if e == nil {
 		return "# " + nameOf(who) + "\n\nNo words found today yet. [Play](" + home + ")"
 	}
-	rank := hive.RankOf(e.Score, b.Puzzle.MaxScore)
+	rank := hive.RankOf(e.score, puzzle.MaxScore)
 	out := ufmt.Sprintf("# %s the %s\n\n**%s** - streak %d (best %d)\n\n",
-		nameOf(who), rank.Name, count(e.Score, "point"), p.streakOn(day), p.BestStreak)
-	out += "Words today: " + strings.Join(e.Words, ", ") + "\n\n"
-	return out + "Share: `" + shareLine(b, e, p.streakOn(day)) + "`"
+		nameOf(who), rank.Name, count(e.score, "point"), p.streakOn(day), p.best)
+	out += "Words today: " + strings.ReplaceAll(e.words, " ", ", ") + "\n\n"
+	return out + "Share: `" + shareLine(puzzle, e, p.streakOn(day)) + "`"
 }
 
 func renderDay(arg string) string {
@@ -89,37 +89,20 @@ func renderDay(arg string) string {
 	if b == nil {
 		return ufmt.Sprintf("# Spellcask #%d\n\nNobody played this day.", n)
 	}
-	out := ufmt.Sprintf("# Spellcask #%d\n\n%s - max score %d\n\n## Board\n\n", n, count(b.entries.Size(), "player"), b.Puzzle.MaxScore)
-	out += boardTable(b, 10) + "\n## Pangram finders\n\n"
-	shown, more := 0, 0
-	b.entries.Iterate("", "", func(addr string, v any) bool {
-		if e := v.(*entry); e.Pangrams > 0 {
-			if shown == maxFinders {
-				more++
-				return false
-			}
-			out += ufmt.Sprintf("- %s (%d)\n", nameOf(address(addr)), e.Pangrams)
-			shown++
-		}
-		return false
-	})
-	if shown == 0 {
-		out += "Nobody found one.\n"
+	p := hive.ForDay(n - 1)
+	out := ufmt.Sprintf("# Spellcask #%d\n\n%s - max score %d\n\n## Board\n\n", n, count(b.players, "player"), p.MaxScore)
+	out += boardTable(b, p) + "\n## Pangram finders\n\n"
+	if b.finders == 0 {
+		return out + "Nobody found one.\n"
 	}
-	if more > 0 {
-		out += ufmt.Sprintf("\nand %d more.\n", more)
-	}
-	return out
+	return out + ufmt.Sprintf("%s found a pangram.\n", count(b.finders, "player"))
 }
 
 // shareLine shows progress without revealing words.
-func shareLine(b *dayBoard, e *entry, streak int) string {
+func shareLine(p hive.Puzzle, e *entry, streak int) string {
 	return ufmt.Sprintf("Spellcask #%d · %s · %d pts · %d pangram%s · streak %d",
-		b.Puzzle.Number, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name, e.Score, e.Pangrams, plural(e.Pangrams), streak)
+		p.Number, hive.RankOf(e.score, p.MaxScore).Name, e.score, e.pangrams, plural(e.pangrams), streak)
 }
-
-// maxFinders caps the pangram list so a busy day stays cheap to render.
-const maxFinders = 20
 
 // count writes n with its noun, "1 player", "2 players".
 func count(n int, noun string) string {
@@ -133,23 +116,24 @@ func plural(n int) string {
 	return "s"
 }
 
-// boardTable has three columns so it fits a phone. A diamond marks pangrams.
-func boardTable(b *dayBoard, n int) string {
-	if b.entries.Size() == 0 {
+// boardTable has three columns so it fits a phone. A diamond marks pangrams,
+// and equal scores share a place.
+func boardTable(b *dayBoard, p hive.Puzzle) string {
+	if len(b.top) == 0 {
 		return "Nobody has scored yet. Be the first.\n"
 	}
 	out := "| # | Player | Score |\n|---|---|---|\n"
 	legend := false
-	b.top(n, func(place int, who address, e *entry) {
+	b.rows(func(place int, r row) {
 		mark := ""
-		if e.Pangrams > 0 {
+		if r.pangrams > 0 {
 			mark, legend = " ◆", true
-			if e.Pangrams > 1 {
-				mark += strconv.Itoa(e.Pangrams)
+			if r.pangrams > 1 {
+				mark += strconv.Itoa(r.pangrams)
 			}
 		}
-		out += ufmt.Sprintf("| %d | [%s](%s:player/%s) | %d · %s%s |\n", place, nameOf(who), home, who,
-			e.Score, hive.RankOf(e.Score, b.Puzzle.MaxScore).Name, mark)
+		out += ufmt.Sprintf("| %d | [%s](%s:player/%s) | %d · %s%s |\n", place, nameOf(r.who), home, r.who,
+			r.score, hive.RankOf(r.score, p.MaxScore).Name, mark)
 	})
 	if legend {
 		out += "\n◆ found a pangram\n"
