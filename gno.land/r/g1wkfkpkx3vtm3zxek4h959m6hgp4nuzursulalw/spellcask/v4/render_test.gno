@@ -43,10 +43,10 @@ func TestRenderToday(cur realm, t *testing.T) {
 		"2. Click **Play today's puzzle** below, type one or more words in the **words** box, separated by spaces, and press **Execute**.",
 		"3. Approve in Adena, then reload this page to see your score.",
 		"Scoring: 4 letters = 1 point, longer = 1 per letter. A pangram uses all seven letters (+7).",
-		"[ranks](/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v3:rules)",
+		"[ranks](/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:rules)",
 		"**New here?**", "(https://adena.app)", "(https://faucet.gno.land)", "Onyx testnet", "phones can follow along",
 		"## [Play today's puzzle](",
-		"/spellcask/v3$help#func-Play",
+		"/spellcask/v4$help#func-Play",
 		"Words box, then **Execute**.",
 		"## Top 10",
 		"| # | Player | Score |",
@@ -155,10 +155,10 @@ func TestRenderUnknownPath(t *testing.T) {
 
 func itoa(n int) string { return ufmt.Sprintf("%d", n) }
 
-func TestRenderLinksStayOnV3(t *testing.T) {
+func TestRenderLinksStayOnV4(t *testing.T) {
 	fresh()
 	out := Render("")
-	contains(t, out, "/spellcask/v3$help#func-Play", "/spellcask/v3:rules")
+	contains(t, out, "/spellcask/v4$help#func-Play", "/spellcask/v4:rules")
 	if strings.Contains(out, "func=Play") || strings.Contains(out, "/v1") {
 		t.Fatalf("Render must not hold a Play txlink or mention v1:\n%s", out)
 	}
