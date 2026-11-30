@@ -5,7 +5,7 @@ import (
 
 	"gno.land/p/nt/ufmt/v0"
 
-	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/hive/v1"
+	"gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1"
 )
 
 // Play submits one or more words separated by spaces or commas for today's puzzle.

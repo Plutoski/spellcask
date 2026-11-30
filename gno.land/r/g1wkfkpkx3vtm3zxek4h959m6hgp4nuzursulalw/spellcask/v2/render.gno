@@ -7,11 +7,11 @@ import (
 	"gno.land/p/nt/svg/v0"
 	"gno.land/p/nt/ufmt/v0"
 
-	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/hive/v1"
+	"gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1"
 	"gno.land/r/sys/users"
 )
 
-const home = "/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/spellcask/v2"
+const home = "/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v2"
 
 // Render serves "" (today), "player/<addr>", "day/<puzzle number>" and "rules".
 func Render(path string) string {
