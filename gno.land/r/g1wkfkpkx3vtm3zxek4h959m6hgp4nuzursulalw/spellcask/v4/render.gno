@@ -8,6 +8,7 @@ import (
 	"gno.land/p/nt/ufmt/v0"
 
 	"gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1"
+	"gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/wordlist/v1"
 	"gno.land/r/sys/users"
 )
 
@@ -46,7 +47,11 @@ func renderToday() string {
 	out += howToPlay(p)
 	out += "## [Play today's puzzle](" + playForm + ")\n\n"
 	out += "Words box, then **Execute**.\n\n"
-	return out + "## Top 10\n\n" + boardTable(b, p)
+	out += "## Top 10\n\n" + boardTable(b, p)
+	if day > 0 {
+		out += ufmt.Sprintf("\n[Yesterday's answers](%s:day/%d)\n", home, day)
+	}
+	return out
 }
 
 // howToPlay is the on-page tutorial. It must stay short enough for a phone screen.
@@ -116,22 +121,120 @@ func toNextRank(score, max int) string {
 	return "Top rank reached."
 }
 
+// renderDay shows one puzzle's letters, board and pangram finders. Once the
+// day is over it also lists every answer. Its cost does not grow with the
+// number of players: the board keeps 10 rows and a finder count.
 func renderDay(arg string) string {
 	n, err := strconv.Atoi(arg)
 	if err != nil || n < 1 {
 		return "# Not found\n\nUse day/<puzzle number>.\n\n" + nav()
 	}
-	b := boardOf(n - 1)
-	if b == nil {
-		return ufmt.Sprintf("# Spellcask #%d\n\nNobody played this day.", n)
+	day, now := n-1, today()
+	out := ufmt.Sprintf("# Spellcask #%d\n\n", n)
+	if day > now {
+		return out + "This puzzle has not opened yet.\n\n" + dayLinks(n, now) + nav()
 	}
-	p := hive.ForDay(n - 1)
-	out := ufmt.Sprintf("# Spellcask #%d\n\n%s - max score %d\n\n## Board\n\n", n, count(b.players, "player"), p.MaxScore)
-	out += boardTable(b, p) + "\n## Pangram finders\n\n"
+	p, b := hive.ForDay(day), viewBoard(day)
+	out += ufmt.Sprintf("Letters: %s · %s · max score %d · %s\n\n## Board\n\n",
+		letters(p), count(p.Words, "word"), p.MaxScore, count(b.players, "player"))
+	if len(b.top) == 0 {
+		out += "Nobody played this day.\n"
+	} else {
+		out += boardTable(b, p)
+	}
+	out += "\n## Pangrams\n\n" + finders(b, day < now)
+	if day < now {
+		out += "\n## Answers\n\n" + answerList(p) + "\n"
+	}
+	return out + "\n" + dayLinks(n, now) + nav()
+}
+
+// letters writes the hive as text, center letter first and in bold.
+func letters(p hive.Puzzle) string {
+	out := "**" + strings.ToUpper(string(p.Center)) + "**"
+	for _, l := range strings.ToUpper(p.Outer) {
+		out += " " + string(l)
+	}
+	return out
+}
+
+// finders credits the first finder of each pangram. While the day is open
+// it gives only the pangram's length, so the page does not spoil it.
+func finders(b *dayBoard, reveal bool) string {
 	if b.finders == 0 {
-		return out + "Nobody found one.\n"
+		return "Nobody found one.\n"
 	}
-	return out + ufmt.Sprintf("%s found a pangram.\n", count(b.finders, "player"))
+	out := count(b.finders, "player") + " found a pangram.\n\n"
+	for _, f := range b.firsts {
+		word := ufmt.Sprintf("a %d-letter pangram", len(f.word))
+		if reveal {
+			word = "**" + strings.ToUpper(f.word) + "**"
+		}
+		out += "- First to find " + word + ": " + nameOf(f.who) + "\n"
+	}
+	return out
+}
+
+// answerList lists every answer to p, pangrams in bold. It walks all 10,530
+// words, so a cheap letter test skips most of them before hive.Check, which
+// stays the judge of every word listed. Measured on gnodev: about 0.3B gas,
+// against the 3B a Render query may use.
+func answerList(p hive.Puzzle) string {
+	hiveSet, center := letterSet(p.Letters()), letterSet(string(p.Center))
+	var words []string
+	wordlist.Each(func(w string) bool {
+		if len(w) < hive.MinLen || !fits(w, hiveSet, center) {
+			return false
+		}
+		if _, pangram, err := hive.Check(p, w); err == nil {
+			if pangram {
+				w = "**" + w + "**"
+			}
+			words = append(words, w)
+		}
+		return false
+	})
+	return strings.Join(words, ", ")
+}
+
+// letterSet has one bit per lowercase letter in s.
+func letterSet(s string) uint32 {
+	var set uint32
+	for i := 0; i < len(s); i++ {
+		set |= 1 << (s[i] - 'a')
+	}
+	return set
+}
+
+// fits reports whether w uses only letters in set, center among them.
+// Word-list words are lowercase a-z.
+func fits(w string, set, center uint32) bool {
+	found := false
+	for i := 0; i < len(w); i++ {
+		bit := uint32(1) << (w[i] - 'a')
+		if bit&set == 0 {
+			return false
+		}
+		if bit == center {
+			found = true
+		}
+	}
+	return found
+}
+
+// dayLinks links the previous and next puzzles; the next only once it is open.
+func dayLinks(n, now int) string {
+	var links []string
+	if n > 1 {
+		links = append(links, ufmt.Sprintf("[← #%d](%s:day/%d)", n-1, home, n-1))
+	}
+	if n <= now {
+		links = append(links, ufmt.Sprintf("[#%d →](%s:day/%d)", n+1, home, n+1))
+	}
+	if len(links) == 0 {
+		return ""
+	}
+	return strings.Join(links, " · ") + "\n\n"
 }
 
 // shareLine shows progress without revealing words.

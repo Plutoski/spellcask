@@ -164,7 +164,7 @@ func TestRenderPlayerAcceptsAnUppercaseAddress(cur realm, t *testing.T) {
 func TestEveryPageLeadsBackToTheGame(t *testing.T) {
 	fresh()
 	links := []string{"[Back to today](" + home + ")", "[Play](" + home + "$help#func-Play)"}
-	for _, page := range []string{"player/" + alice.String(), "player/nope", "rules", "nowhere", "day/x"} {
+	for _, page := range []string{"player/" + alice.String(), "player/nope", "rules", "nowhere", "day/x", "day/1", "day/9"} {
 		contains(t, Render(page), links...)
 	}
 }
@@ -184,21 +184,77 @@ func TestRenderPastDay(cur realm, t *testing.T) {
 	four, _, pan := answers(t)
 	play(cur, alice, pan.word)
 	play(cur, bob, four.word)
+	play(cur, carol, pan.word) // finds it too, but second
 	nextDay()
 
 	out := Render("day/1")
 
-	contains(t, out, "# Spellcask #1", "2 players", "## Board", "## Pangram finders", "1 player found a pangram.")
-	contains(t, Render("day/2"), "Nobody played this day")
+	p := hive.ForDay(0)
+	contains(t, out, "# Spellcask #1", "Letters: **G** E I L N U Y · 31 words · max score 148 · 3 players",
+		"## Board", "## Pangrams", "2 players found a pangram.",
+		"- First to find **"+strings.ToUpper(pan.word)+"**: "+nameOf(alice)+"\n", "## Answers")
+	uassert.False(t, strings.Contains(out, "First to find **"+strings.ToUpper(pan.word)+"**: "+nameOf(carol)), "only the first finder")
+
+	// Every answer is listed once, and the count matches the precomputed total.
+	list := out[strings.Index(out, "## Answers\n\n")+len("## Answers\n\n"):]
+	list = list[:strings.Index(list, "\n")]
+	words := strings.Split(list, ", ")
+	uassert.Equal(t, p.Words, len(words))
+	bold := 0
+	for _, w := range words {
+		if strings.HasPrefix(w, "**") {
+			bold++
+			w = strings.Trim(w, "*")
+		}
+		if _, _, err := hive.Check(p, w); err != nil {
+			t.Errorf("%s is listed but %v", w, err)
+		}
+	}
+	uassert.Equal(t, p.Pangrams, bold, "pangrams in bold")
+	contains(t, list, "**"+pan.word+"**", four.word)
+}
+
+// Today's day page credits the first pangram finder without the word, and
+// lists no answers until the day is over.
+func TestRenderTodayDayPageKeepsAnswersHidden(cur realm, t *testing.T) {
+	fresh()
+	_, _, pan := answers(t)
+	play(cur, alice, pan.word)
+
+	out := Render("day/1")
+	contains(t, out, "- First to find a "+itoa(len(pan.word))+"-letter pangram: "+nameOf(alice))
+	uassert.False(t, strings.Contains(out, "## Answers"), "no answers while the day is open")
+}
+
+func TestRenderDayLinksAndLimits(cur realm, t *testing.T) {
+	fresh()
+	nextDay() // today is puzzle #2
+
+	one := Render("day/1")
+	contains(t, one, "Nobody played this day.", "Nobody found one.", "[#2 →]("+home+":day/2)")
+	uassert.False(t, strings.Contains(one, "[← #"), "no puzzle before #1")
+	two := Render("day/2")
+	contains(t, two, "[← #1]("+home+":day/1)", "Letters: **"+strings.ToUpper(string(hive.ForDay(1).Center))+"**")
+	uassert.False(t, strings.Contains(two, "#3 →"), "no link to a puzzle that is not open")
+	three := Render("day/3")
+	contains(t, three, "This puzzle has not opened yet.", "[← #2]")
+	uassert.False(t, strings.Contains(three, "Letters:"), "future letters stay hidden")
+	contains(t, Render(""), "[Yesterday's answers]("+home+":day/1)")
 	contains(t, Render("day/x"), "Use day/<puzzle number>")
 	contains(t, Render("day/0"), "Use day/<puzzle number>")
 }
 
-func TestRenderPastDayWithoutPangrams(cur realm, t *testing.T) {
+// The day board shows at most 10 rows however many played.
+func TestRenderDayShowsTenRows(cur realm, t *testing.T) {
 	fresh()
 	four, _, _ := answers(t)
-	play(cur, bob, four.word)
-	contains(t, Render("day/1"), "Nobody found one")
+	for i := 0; i < 12; i++ {
+		play(cur, testutils.TestAddress("p"+itoa(i)), four.word)
+	}
+	nextDay()
+	out := Render("day/1")
+	contains(t, out, "· 12 players")
+	uassert.Equal(t, 10, strings.Count(out, ":player/"))
 }
 
 func TestRenderRules(t *testing.T) {
@@ -234,9 +290,9 @@ func TestRenderCountsUseSingular(cur realm, t *testing.T) {
 	nextDay()
 	four, _, pan = answers(t)
 	play(cur, alice, four.word)
-	contains(t, Render("day/1"), "1 player - max score")
+	contains(t, Render("day/1"), "· 1 player\n")
 	play(cur, bob, pan.word)
-	contains(t, Render("day/2"), "2 players - max score")
+	contains(t, Render("day/2"), "· 2 players\n")
 	uassert.Equal(t, "1 word", count(1, "word"))
 	uassert.Equal(t, "0 pangrams", count(0, "pangram"))
 	uassert.Equal(t, "2 words", count(2, "word"))
@@ -307,4 +363,14 @@ func TestRenderTavernVoiceOnPlayerPage(cur realm, t *testing.T) {
 	four, _, _ := answers(t)
 	play(cur, alice, four.word)
 	contains(t, Render("player/"+alice.String()), " the Stranger")
+}
+
+// The answer list matches the totals gen.py computed offline for the schedule.
+func TestAnswerListMatchesThePrecomputedTotals(t *testing.T) {
+	for _, day := range []int{0, 1, 90, 180, 364} {
+		p := hive.ForDay(day)
+		list := answerList(p)
+		uassert.Equal(t, p.Words, strings.Count(list, ", ")+1, "words on day "+itoa(day))
+		uassert.Equal(t, p.Pangrams*2, strings.Count(list, "**"), "pangrams on day "+itoa(day))
+	}
 }
