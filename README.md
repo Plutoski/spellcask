@@ -29,21 +29,24 @@ Spellcask is built so it has nothing to hide. Each day shows seven letters, one 
 ## Check it in 30 seconds, no wallet needed
 
 1. Open the [live game](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4): the hive, counts and board are drawn by the realm's `Render`.
-2. Open [yesterday's page](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:day/1) (or any `:day/<n>` before today): the letters, the board, the first finders and the full answer list.
+2. Open [puzzle #1's page](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:day/1) (or any `:day/<n>` before today's number): the letters, the board, the first finders and the full answer list.
 3. Open the [rules package source](https://onyx.testnets.gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1$source&file=check.gno): `rules` is the ordered table that judges every word.
 4. From a terminal: `gnokey query vm/qrender --data "gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:" -remote https://rpc.onyx.testnets.gno.land:443`
 
 ## Played on Onyx
 
-Three wallets played puzzle #1 on 2026-11-30. Each hash opens the transaction from the Onyx RPC. Each player link opens that player's page as the realm renders it.
+Three wallets played puzzle #1 on 2026-11-30, and play continued on puzzle #2 on 2026-12-01. Each hash opens the transaction from the Onyx RPC. Each player link opens that player's page as the realm renders it.
 
 | Block | Player | Words sent | Result | Gas used | Transaction |
 |---|---|---|---|---|---|
 | 1531552 | [g1cx7y…4e5y](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1cx7y6gasl62w9ufrq82jpe54scfxgsra8e4e5y) | `glue gene genuinely` | 18 points, first pangram of the day | 14,771,295 | [`BA19F622…EB127E`](https://rpc.onyx.testnets.gno.land/tx?hash=0xBA19F622EEA189D02171DD5F59239EFF3006F6B742F038744858CA59B8EB127E) |
 | 1531565 | [g1wu40…yl38](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1wu40lfve29tzyhvl974yfagc5vrkefnxpkyl38) | `lung lunge lying` | 11 points | 15,260,424 | [`B00CC7AA…4F23DC`](https://rpc.onyx.testnets.gno.land/tx?hash=0xB00CC7AA73DA634301F681FD8D58AFF89A7823D95C003BAE15C34CBDCA4F23DC) |
 | 1531574 | [g1lcp9…mkxt](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1lcp94qxhd28gqt7hl29sndk0xc46nxdw84mkxt) | `gill ginny giggle` | 12 points | 15,906,008 | [`26402C27…579B3A`](https://rpc.onyx.testnets.gno.land/tx?hash=0x26402C27B4C67E8DA84CBC1E1E4A4398C83DD5C5414323EDE4BA3F1BA2579B3A) |
+| 1531816 | [g1lcp9…mkxt](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1lcp94qxhd28gqt7hl29sndk0xc46nxdw84mkxt) | `genuinely glee` | +17 (pangram 9 + 7 bonus, glee 1): 29 points, rank Regular | 15,663,238 | [`3B13D9E2…1AF694`](https://rpc.onyx.testnets.gno.land/tx?hash=0x3B13D9E2D97D0E148D6375720AC5B19D6CB74BCE313407822975E069671AF694) |
+| 1546131 | [g1lcp9…mkxt](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1lcp94qxhd28gqt7hl29sndk0xc46nxdw84mkxt) | `ache chic hair hear harm` (puzzle #2) | 5 points; streak 2 | 16,637,837 | [`F004F3A9…E5E186`](https://rpc.onyx.testnets.gno.land/tx?hash=0xF004F3A920F08D2922BB13974440C423EB1979CC89050C8DF4B5958690E5E186) |
+| 1546155 | [g1lcp9…mkxt](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:player/g1lcp94qxhd28gqt7hl29sndk0xc46nxdw84mkxt) | `ache chic hair hear harm chair charm chime` (puzzle #2) | +15 for the three new words, 20 points; the five repeats score nothing | 17,718,696 | [`48C07E5C…5095EC`](https://rpc.onyx.testnets.gno.land/tx?hash=0x48C07E5C843DEAE1EF6BD05F08A04641E7E389C5EF6A29459FF2C3A24D5095EC) |
 
-The [puzzle #1 page](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:day/1) shows the same three players and scores, drawn by `Render`.
+The [puzzle #1 page](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4:day/1) shows that day's final board and full answer list, drawn by `Render`.
 
 ## Play in one minute
 
@@ -103,14 +106,14 @@ Each day's letters come from a schedule generated offline by [`tools/gen.py`](to
 
 ## Measured costs
 
-Deploy gas is from the real Onyx deploys on 2026-11-30, as reported by gnokey. First-move gas is from the three real plays above. The other play and Render figures are from a local gnodev chain on the same Gno version.
+Deploy gas is from the real Onyx deploys on 2026-11-30, as reported by gnokey. First-move gas is from the first three Onyx plays above. The other play and Render figures are from a local gnodev chain on the same Gno version.
 
 | Operation | Gas | Storage |
 |---|---|---|
 | Deploy `wordlist/v1` (Onyx) | 106,653,953 | about 8.3 GNOT |
 | Deploy `hive/v1` (Onyx) | 20,869,102 | about 3.2 GNOT |
 | Deploy the game realm v4 (local) | about 76,400,000 | 38,722 bytes |
-| A new player's first move (Onyx, 3 real plays) | 14.8M to 15.9M | about 3,700 bytes (v3: 8,500) |
+| A new player's first move (Onyx, first 3 plays) | 14.8M to 15.9M | about 3,700 bytes (v3: 8,500) |
 | A repeat move (local) | about 14.4M | 25 bytes |
 | The largest legal move, 2,048 bytes (local) | about 38.3M | |
 | An oversized 15 KB move, refused (local) | about 3.7M | none |
@@ -144,7 +147,7 @@ Deployed Gno packages cannot be changed, so fixes ship as new paths. `wordlist/v
 ```sh
 # Gno v1.8.0-rc.1 tools: https://github.com/gnolang/gno/releases/tag/v1.8.0-rc.1
 export GNOROOT=/path/to/a/gno/checkout/at/v1.8.0-rc.1
-python3 tools/seedcache.py   # offline only: copies the standard packages into gno's module cache
+python3 tools/seedcache.py "$GNOROOT/examples" "$(gno env GNOHOME)/pkg/mod"   # optional: seeds the module cache so tests run offline
 gno test ./...
 gno lint ./...
 ```
