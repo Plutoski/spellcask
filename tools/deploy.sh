@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deploy wordlist, hive and spellcask (wordlist and hive v1, spellcask v4), in that order, under <keyname>'s address.
+# Deploy wordlist, hive, spellcask and the brewery (wordlist, hive and brewery v1, spellcask v4), in that order, under <keyname>'s address.
 # Usage: tools/deploy.sh <keyname> <remote> <chainid>
 # Env:   GNOKEY_HOME (keyring dir), GNOKEY_PASSWORD (else gnokey prompts),
 #        POLL_SECS (default 10) and WAIT_SECS (default 300) tune the approval wait.
@@ -111,5 +111,8 @@ ensure() {
 ensure "p/$addr/wordlist/v1" 165000000 12500000
 ensure "p/$addr/hive/v1" 45000000 5000000
 ensure "r/$addr/spellcask/v4" 115000000 5900000
-echo "deployed: gno.land/r/$addr/spellcask/v4"
+# The brewery is smaller than spellcask/v4, so v4's budget is a safe ceiling.
+ensure "r/$addr/brewery/v1" 115000000 5900000
+echo "deployed: gno.land/r/$addr/spellcask/v4 and gno.land/r/$addr/brewery/v1"
 echo "play at:  https://onyx.testnets.gno.land/r/$addr/spellcask/v4"
+echo "brew at:  https://onyx.testnets.gno.land/r/$addr/brewery/v1"

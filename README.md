@@ -72,18 +72,23 @@ Playing is tested with the Adena Chrome extension on a computer. Adena's mobile 
 
 ## What was built
 
-Three packages, each with one job.
+Four packages, each with one job. Two are pure packages that the two realms share unchanged.
 
 | Package | Job | State |
 |---|---|---|
 | [`p/.../wordlist/v1`](gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/wordlist/v1) | 10,530 accepted words in one sorted constant. `Has(word)` is a binary search over byte offsets. Any Gno game can import it. | none |
 | [`p/.../hive/v1`](gno.land/p/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/hive/v1) | The rules as pure functions: the 365-day puzzle schedule, `Check` (an ordered rule table that returns the first rule a word breaks), scoring and the rank table. | none |
 | [`r/.../spellcask/v4`](gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4) | The game: `Play(words)`, today's top 10, streaks, first finders, and `Render`, which draws the SVG hive and every page. | avl trees |
+| [`r/.../brewery/v1`](gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/brewery/v1) | Player-made hives: `Brew(center, outer)` counts a new hive's words with `wordlist/v1` and `hive/v1`, `Play(brew, words)` scores them by the same rules, and `Tip(brew)` forwards attached GNOT to the brewer. | avl trees |
 
 ```text
 Adena ──signs──▶ spellcask/v4.Play ──checks──▶ hive/v1.Check ──looks up──▶ wordlist/v1.Has
                         │
                         └── Render ──▶ gnoweb page (hive SVG, board, day pages, player pages)
+
+Adena ──signs──▶ brewery/v1.Brew ──counts with──▶ wordlist/v1.Each + hive/v1.Check
+Adena ──signs──▶ brewery/v1.Play ──checks──▶ hive/v1.Check ──looks up──▶ wordlist/v1.Has
+Adena ──signs──▶ brewery/v1.Tip (+ugnot) ──banker──▶ the brewer's address
 ```
 
 Design points a reviewer can check in the code:
@@ -96,6 +101,16 @@ Design points a reviewer can check in the code:
 - **Time from the chain.** The day comes from block time. Day 0 is the deploy day. Past days are frozen because only today's state is ever written.
 
 Each day's letters come from a schedule generated offline by [`tools/gen.py`](tools/gen.py) with a fixed seed; rerunning it reproduces both data files exactly. Every puzzle has 20 to 50 answers and at least one pangram. Tests rescan the word list to prove the stored totals and the day pages' answer lists.
+
+### The Brewery: other realms building on the packages
+
+[`brewery/v1`](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/brewery/v1) is a second realm that imports `wordlist/v1` and `hive/v1` exactly as the daily game does, without changing them. It shows the packages are building blocks, not just parts of one game.
+
+- **Brew.** A player picks a center letter and six others. The realm walks the word list once, judging each candidate with `hive.Check`, and stores the hive with its word count, pangrams and max score. A hive needs at least 10 words and a pangram, the same bar as the daily puzzles. Each hive can be brewed once, and each player can brew once per UTC day.
+- **Play.** Any other player plays a brew by its number, with the daily game's rules, caps and refusals. A brewer cannot play their own hive.
+- **Tip.** GNOT attached to `Tip` goes straight to the brewer through the realm banker. The realm keeps nothing, so no funds sit in it. Only a direct call from a wallet can tip: scripts and other realms are refused, because in a `MsgRun` script the attached coins never reach the realm.
+
+Filetests check the tip path end to end (2.5 GNOT attached to a tip reaches the brewer and the realm's balance stays at 0), refuse a script that tries to tip with coins it never sent, and show that a crafted page path cannot inject links into the brewery's pages.
 
 ### Why Gno.land
 
@@ -126,6 +141,7 @@ Deploy gas is from the real Onyx deploys on 2026-11-30, as reported by gnokey. F
 |---|---|
 | Word checking, scoring, ranks, streaks, top 10, first finders | Real, on Onyx testnet |
 | Wallet signing | Real, through Adena with gnoweb's function form |
+| Brewery tips | Real ugnot moved by the realm banker to the brewer. Testnet GNOT has no market value. |
 | Usernames on the board | Real: a registered `r/sys/users` name, else a short address |
 | Puzzle schedule | 365 puzzles, then repeats. Puzzle numbers keep counting. |
 | Mainnet | Not deployed yet |
@@ -140,6 +156,7 @@ Deployed Gno packages cannot be changed, so fixes ship as new paths. `wordlist/v
 - `spellcask/v1`: first deploy. Its Play link opened Adena before the player had typed any words.
 - `spellcask/v2`: Play opens gnoweb's function form, so words are filled in before Adena appears.
 - `spellcask/v3`: a How to play section on the main page.
+- `brewery/v1`: a second realm for player-made hives, built on the same two packages.
 - `spellcask/v4`: **current.** Fixes from an adversarial review: no spoilers on player pages, past-day answers, any whitespace or punctuation between words, size caps, user-only plays, 56% less storage per new player, bounded day pages, tied places, first finders, and links back on every page.
 
 ## Run and test locally
@@ -160,6 +177,7 @@ To deploy under your own address: `sh tools/deploy.sh <gnokey key name> https://
 gno.land/p/<addr>/wordlist/v1   word list package (words.gno is generated)
 gno.land/p/<addr>/hive/v1       rules package (schedule.gno is generated)
 gno.land/r/<addr>/spellcask/v4  the game realm
+gno.land/r/<addr>/brewery/v1    player-made hives and tips, on the same packages
 tools/gen.py                    generates words.gno and schedule.gno
 tools/deploy.sh                 idempotent deploy to any Gno chain
 tools/setaddr.sh                rewrites package paths to a deployer address
