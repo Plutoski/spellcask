@@ -10,6 +10,7 @@
 |---|---|
 | ▶ **Play it live** (Onyx testnet) | https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/spellcask/v4 |
 | Demo video | [Watch the 100-second demo on YouTube](https://youtu.be/LLFI8Q6QGGE) |
+| Brewery video | [Watch the one-minute Brewery demo on YouTube](https://youtu.be/Z-QHJg_PoU4) |
 | Network | Gno.land Onyx testnet (`onyx-1`), Gno v1.8.0-rc.1 |
 | Status | Live on testnet. Not on mainnet yet. No money at stake. |
 | Tests | `gno test ./...` and `gno lint` run in CI on every push |
@@ -105,6 +106,8 @@ Each day's letters come from a schedule generated offline by [`tools/gen.py`](to
 ### The Brewery: other realms building on the packages
 
 [`brewery/v1`](https://onyx.testnets.gno.land/r/g1wkfkpkx3vtm3zxek4h959m6hgp4nuzursulalw/brewery/v1) is a second realm that imports `wordlist/v1` and `hive/v1` exactly as the daily game does, without changing them. It shows the packages are building blocks, not just parts of one game.
+
+▶ [Watch the one-minute Brewery demo](https://youtu.be/Z-QHJg_PoU4): brewing a hive, the board, a tip and a refused duplicate, all on Onyx.
 
 - **Brew.** A player picks a center letter and six others. The realm walks the word list once, judging each candidate with `hive.Check`, and stores the hive with its word count, pangrams and max score. A hive needs at least 10 words and a pangram, the same bar as the daily puzzles. Each hive can be brewed once, and each player can brew once per UTC day.
 - **Play.** Any other player plays a brew by its number, with the daily game's rules, caps and refusals. A brewer cannot play their own hive.
